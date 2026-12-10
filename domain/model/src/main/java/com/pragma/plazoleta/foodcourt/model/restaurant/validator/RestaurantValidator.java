@@ -3,6 +3,7 @@ package com.pragma.plazoleta.foodcourt.model.restaurant.validator;
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
+import com.pragma.plazoleta.foodcourt.model.validation.RequiredFieldValidator;
 
 import java.util.regex.Pattern;
 
@@ -16,28 +17,16 @@ public final class RestaurantValidator {
     }
 
     public static void validate(Restaurant restaurant) {
-        validateRequired("name", restaurant.getName());
-        validateRequired("address", restaurant.getAddress());
-        validateRequired("nit", restaurant.getNit());
-        validateRequired("phone", restaurant.getPhone());
-        validateRequired("logoUrl", restaurant.getLogoUrl());
-        validateRequired("ownerId", restaurant.getOwnerId());
+        RequiredFieldValidator.validateRequired("name", restaurant.getName());
+        RequiredFieldValidator.validateRequired("address", restaurant.getAddress());
+        RequiredFieldValidator.validateRequired("nit", restaurant.getNit());
+        RequiredFieldValidator.validateRequired("phone", restaurant.getPhone());
+        RequiredFieldValidator.validateRequired("logoUrl", restaurant.getLogoUrl());
+        RequiredFieldValidator.validateRequired("ownerId", restaurant.getOwnerId());
 
         validateNitFormat(restaurant.getNit());
         validatePhoneFormat(restaurant.getPhone());
         validateRestaurantNameFormat(restaurant.getName());
-    }
-
-    private static void validateRequired(String fieldName, String value) {
-        if (value == null || value.isBlank()) {
-            throw new DomainValidationException(ErrorMessage.REQUIRED_FIELD.format(fieldName));
-        }
-    }
-
-    private static void validateRequired(String fieldName, Long value) {
-        if (value == null) {
-            throw new DomainValidationException(ErrorMessage.REQUIRED_FIELD.format(fieldName));
-        }
     }
 
     private static void validateNitFormat(String nit) {
