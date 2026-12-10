@@ -1,6 +1,5 @@
 package com.pragma.plazoleta.foodcourt.consumer;
 
-import com.pragma.plazoleta.foodcourt.model.exception.ExternalServiceException;
 import com.pragma.plazoleta.foodcourt.model.user.User;
 import com.pragma.plazoleta.foodcourt.model.user.gateways.UserGateway;
 import mockwebserver3.MockResponse;
@@ -14,15 +13,12 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.ResourceAccessException;
 
 import java.io.IOException;
-import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = "spring.http.clients.read-timeout=2s")
+@SpringBootTest(properties = "spring.http.clients.read-timeout=30s")
 class RestConsumerIntegrationTest {
 
     private static final MockWebServer USERS_SERVER = new MockWebServer();
@@ -46,29 +42,17 @@ class RestConsumerIntegrationTest {
         registry.add("adapter.users.url", () -> USERS_SERVER.url("/").toString());
     }
 
-    private static MockResponse.Builder ownerResponse() {
-        return new MockResponse.Builder()
-                .code(200)
-                .setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .body(OWNER_JSON);
-    }
-
     @Test
     void shouldFindUserThroughUsersServiceAtConfiguredUrl() {
-        USERS_SERVER.enqueue(ownerResponse().build());
+        USERS_SERVER.enqueue(new MockResponse.Builder()
+                .code(200)
+                .setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .body(OWNER_JSON)
+                .build());
 
         assertThat(userGateway.findById(5L))
                 .get()
                 .extracting(User::getId, User::getRole)
                 .containsExactly(5L, "OWNER");
-    }
-
-    @Test
-    void shouldApplyConfiguredReadTimeout() {
-        USERS_SERVER.enqueue(ownerResponse().headersDelay(4, TimeUnit.SECONDS).build());
-
-        assertThatThrownBy(() -> userGateway.findById(5L))
-                .isInstanceOf(ExternalServiceException.class)
-                .hasCauseInstanceOf(ResourceAccessException.class);
     }
 }

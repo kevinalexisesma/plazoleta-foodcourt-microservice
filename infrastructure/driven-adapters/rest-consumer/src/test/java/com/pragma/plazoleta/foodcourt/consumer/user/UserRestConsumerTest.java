@@ -69,8 +69,16 @@ class UserRestConsumerTest {
     }
 
     private static RestClient restClientFor(String baseUrl) {
+        return restClientFor(baseUrl, new JdkClientHttpRequestFactory());
+    }
+
+    private static RestClient restClientWithReadTimeoutFor(String baseUrl) {
         JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory();
         requestFactory.setReadTimeout(READ_TIMEOUT);
+        return restClientFor(baseUrl, requestFactory);
+    }
+
+    private static RestClient restClientFor(String baseUrl, JdkClientHttpRequestFactory requestFactory) {
         return RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestFactory(requestFactory)
@@ -129,6 +137,8 @@ class UserRestConsumerTest {
 
     @Test
     void shouldThrowExternalServiceWhenUsersServiceTakesLongerThanReadTimeout() {
+        UserRestConsumer consumerWithReadTimeout = new UserRestConsumer(
+                restClientWithReadTimeoutFor(usersServer.url("/").toString()));
         usersServer.enqueue(new MockResponse.Builder()
                 .code(200)
                 .setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
@@ -136,7 +146,7 @@ class UserRestConsumerTest {
                 .headersDelay(4, TimeUnit.SECONDS)
                 .build());
 
-        assertThatThrownBy(() -> userRestConsumer.findById(USER_ID))
+        assertThatThrownBy(() -> consumerWithReadTimeout.findById(USER_ID))
                 .isInstanceOf(ExternalServiceException.class)
                 .hasCauseInstanceOf(ResourceAccessException.class);
     }
