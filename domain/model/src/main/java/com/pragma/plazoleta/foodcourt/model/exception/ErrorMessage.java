@@ -8,7 +8,8 @@ public enum ErrorMessage {
             "digits and an optional +"),
     RESTAURANT_NAME_ONLY_NUMBERS("The restaurant name cannot consist only of numbers"),
     OWNER_NOT_FOUND("User %s does not exist"),
-    USER_IS_NOT_OWNER("User %s does not have the owner role");
+    USER_IS_NOT_OWNER("User %s does not have the owner role"),
+    USER_SERVICE_UNAVAILABLE("The user service is not available");
 
     private final String template;
 
