@@ -1,0 +1,93 @@
+package com.pragma.plazoleta.foodcourt.api.router;
+
+import com.pragma.plazoleta.foodcourt.api.dto.CreateRestaurantRequest;
+import com.pragma.plazoleta.foodcourt.api.dto.RestaurantResponse;
+import com.pragma.plazoleta.foodcourt.api.error.GlobalErrorHandler;
+import com.pragma.plazoleta.foodcourt.api.handler.RestaurantHandler;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.parameters.RequestBody;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import org.springdoc.core.annotations.RouterOperation;
+import org.springdoc.core.annotations.RouterOperations;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.function.RouterFunction;
+import org.springframework.web.servlet.function.ServerResponse;
+
+import static org.springframework.web.servlet.function.RouterFunctions.route;
+
+@Configuration
+public class RestaurantRouterRest {
+
+    public static final String RESTAURANTS_PATH = "/api/v1/restaurants";
+    public static final String RESTAURANT_BY_ID_PATH = RESTAURANTS_PATH + "/{id}";
+
+    private static final String RESTAURANTS_TAG = "Restaurants";
+
+    @Bean
+    @RouterOperations({
+            @RouterOperation(
+                    path = RESTAURANTS_PATH,
+                    method = RequestMethod.POST,
+                    operation = @Operation(
+                            operationId = "createRestaurant",
+                            summary = "Create a restaurant for an existing owner",
+                            tags = RESTAURANTS_TAG,
+                            requestBody = @RequestBody(
+                                    required = true,
+                                    content = @Content(
+                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                            schema = @Schema(implementation = CreateRestaurantRequest.class)
+                                    )
+                            ),
+                            responses = {
+                                    @ApiResponse(
+                                            responseCode = "201",
+                                            description = "Restaurant created",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                                    schema = @Schema(implementation = RestaurantResponse.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "400",
+                                            description = "Invalid restaurant data, owner not found or not an owner, "
+                                                    + "or malformed request body",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "500",
+                                            description = "Unexpected error",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "503",
+                                            description = "The user service is not available",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    )
+                            }
+                    )
+            )
+    })
+    public RouterFunction<ServerResponse> restaurantRoutes(RestaurantHandler restaurantHandler,
+                                                           GlobalErrorHandler globalErrorHandler) {
+        return route()
+                .POST(RESTAURANTS_PATH, restaurantHandler::createRestaurant)
+                .onError(Exception.class, globalErrorHandler::handle)
+                .build();
+    }
+}
