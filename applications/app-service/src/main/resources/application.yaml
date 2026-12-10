@@ -15,3 +15,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: "validate"
+  http:
+    clients:
+      connect-timeout: "2s"
+      read-timeout: "3s"
+adapter:
+  users:
+    url: "${USERS_API_URL:http://localhost:8081}"
