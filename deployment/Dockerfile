@@ -1,11 +1,14 @@
-FROM eclipse-temurin:25-jdk-alpine
-# NOTE: If the Java base image already provides the user and its permissions, remove this line
+FROM eclipse-temurin:25-jdk AS build
+WORKDIR /workspace
+COPY . .
+RUN --mount=type=cache,target=/root/.gradle \
+    chmod +x gradlew && ./gradlew :app-service:bootJar --no-daemon
+
+FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 WORKDIR /app
-COPY plazoletafoodcourtmicroservice.jar plazoletafoodcourtmicroservice.jar
-# NOTE: If the Java base image already provides the user and its permissions, remove this line
-RUN chown -R appuser:appgroup /app
+COPY --from=build --chown=appuser:appgroup /workspace/applications/app-service/build/libs/plazoletafoodcourtmicroservice.jar app.jar
 ENV JAVA_OPTS="-XX:+UseCompactObjectHeaders -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -XX:+HeapDumpOnOutOfMemoryError -Djava.security.egd=file:/dev/./urandom"
-# Replace with a non-root user to avoid running the container with excessive privileges
 USER appuser
-ENTRYPOINT [ "/bin/sh", "-c", "/opt/java/openjdk/bin/java $JAVA_OPTS  -jar /app/plazoletafoodcourtmicroservice.jar" ]
+EXPOSE 8080
+ENTRYPOINT ["/bin/sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
