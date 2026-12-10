@@ -1,0 +1,22 @@
+package com.pragma.plazoleta.foodcourt.model.exception;
+
+public enum ErrorMessage {
+
+    REQUIRED_FIELD("%s is required"),
+    NIT_INVALID_FORMAT("The NIT must consist solely of numbers"),
+    PHONE_INVALID_FORMAT("The phone number must not be longer than 13 characters and must consist only of " +
+            "digits and an optional +"),
+    RESTAURANT_NAME_ONLY_NUMBERS("The restaurant name cannot consist only of numbers"),
+    OWNER_NOT_FOUND("User %s does not exist"),
+    USER_IS_NOT_OWNER("User %s does not have the owner role");
+
+    private final String template;
+
+    ErrorMessage(String template) {
+        this.template = template;
+    }
+
+    public String format(Object... args) {
+        return String.format(template, args);
+    }
+}
