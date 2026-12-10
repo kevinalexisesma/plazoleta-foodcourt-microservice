@@ -22,6 +22,9 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  jackson:
+    deserialization:
+      accept-float-as-int: false
 adapter:
   users:
     url: "${USERS_API_URL:http://localhost:8081}"

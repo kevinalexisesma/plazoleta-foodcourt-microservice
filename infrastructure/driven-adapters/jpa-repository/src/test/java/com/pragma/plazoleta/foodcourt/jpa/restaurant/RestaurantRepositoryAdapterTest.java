@@ -9,6 +9,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -60,5 +62,25 @@ class RestaurantRepositoryAdapterTest {
         verify(restaurantDataRepository).save(restaurantDataCaptor.capture());
         assertThat(restaurantDataCaptor.getValue()).usingRecursiveComparison().isEqualTo(restaurant);
         assertThat(savedRestaurant).usingRecursiveComparison().isEqualTo(savedRestaurantData);
+    }
+
+    @Test
+    void shouldReturnMappedRestaurantWhenItExists() {
+        RestaurantData restaurantData = savedRestaurantData();
+        when(restaurantDataRepository.findById(1L)).thenReturn(Optional.of(restaurantData));
+
+        Optional<Restaurant> foundRestaurant = restaurantRepositoryAdapter.findById(1L);
+
+        assertThat(foundRestaurant).hasValueSatisfying(restaurant ->
+                assertThat(restaurant).usingRecursiveComparison().isEqualTo(restaurantData));
+    }
+
+    @Test
+    void shouldReturnEmptyWhenRestaurantDoesNotExist() {
+        when(restaurantDataRepository.findById(99L)).thenReturn(Optional.empty());
+
+        Optional<Restaurant> foundRestaurant = restaurantRepositoryAdapter.findById(99L);
+
+        assertThat(foundRestaurant).isEmpty();
     }
 }
