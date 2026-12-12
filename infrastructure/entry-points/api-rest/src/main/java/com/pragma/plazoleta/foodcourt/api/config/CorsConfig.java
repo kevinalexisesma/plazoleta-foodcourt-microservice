@@ -16,7 +16,8 @@ import java.util.List;
 public class CorsConfig {
 
     private static final String ALL_PATHS = "/**";
-    private static final List<String> ALLOWED_METHODS = List.of(HttpMethod.POST.name(), HttpMethod.GET.name());
+    private static final List<String> ALLOWED_METHODS = List.of(
+            HttpMethod.POST.name(), HttpMethod.GET.name(), HttpMethod.PATCH.name());
 
     @Bean
     public FilterRegistrationBean<CorsFilter> corsFilter(@Value("${cors.allowed-origins}") List<String> origins) {

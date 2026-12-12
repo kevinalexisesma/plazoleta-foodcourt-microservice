@@ -2,6 +2,8 @@ package com.pragma.plazoleta.foodcourt.api.config;
 
 import jakarta.servlet.ServletException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
@@ -43,9 +45,11 @@ class CorsConfigTest {
         assertThat(corsFilterRegistration.getOrder()).isEqualTo(Ordered.HIGHEST_PRECEDENCE);
     }
 
-    @Test
-    void shouldAllowPreflightFromAllowedOriginWithAnyRequestedHeader() throws ServletException, IOException {
-        MockHttpServletRequest request = preflightRequest(ALLOWED_ORIGIN, "POST");
+    @ParameterizedTest
+    @ValueSource(strings = {"POST", "GET", "PATCH"})
+    void shouldAllowPreflightFromAllowedOriginWithAnyRequestedHeader(String method)
+            throws ServletException, IOException {
+        MockHttpServletRequest request = preflightRequest(ALLOWED_ORIGIN, method);
         request.addHeader(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, REQUESTED_HEADERS);
 
         MockHttpServletResponse response = sendThroughFilter(request);

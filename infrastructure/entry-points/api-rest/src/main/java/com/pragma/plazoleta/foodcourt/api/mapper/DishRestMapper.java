@@ -2,7 +2,9 @@ package com.pragma.plazoleta.foodcourt.api.mapper;
 
 import com.pragma.plazoleta.foodcourt.api.dto.CreateDishRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.DishResponse;
+import com.pragma.plazoleta.foodcourt.api.dto.UpdateDishRequest;
 import com.pragma.plazoleta.foodcourt.model.dish.Dish;
+import com.pragma.plazoleta.foodcourt.model.dish.DishUpdate;
 
 public final class DishRestMapper {
 
@@ -17,6 +19,10 @@ public final class DishRestMapper {
                 .categoryId(request.categoryId())
                 .restaurantId(restaurantId)
                 .build();
+    }
+
+    public static DishUpdate toDomain(UpdateDishRequest request) {
+        return new DishUpdate(request.price(), request.description());
     }
 
     public static DishResponse toResponse(Dish dish) {
