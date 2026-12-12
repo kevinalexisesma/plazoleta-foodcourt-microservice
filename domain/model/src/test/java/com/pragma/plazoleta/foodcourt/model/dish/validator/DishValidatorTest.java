@@ -1,9 +1,11 @@
 package com.pragma.plazoleta.foodcourt.model.dish.validator;
 
 import com.pragma.plazoleta.foodcourt.model.dish.Dish;
+import com.pragma.plazoleta.foodcourt.model.dish.DishUpdate;
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EmptySource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -33,6 +35,17 @@ class DishValidatorTest {
 
     private static void assertDishIsRejected(Dish dish, String expectedMessage) {
         assertThatThrownBy(() -> DishValidator.validate(dish))
+                .isInstanceOf(DomainValidationException.class)
+                .hasMessage(expectedMessage);
+    }
+
+    private static void assertUpdateIsAccepted(DishUpdate dishUpdate) {
+        assertThatCode(() -> DishValidator.validateUpdate(dishUpdate))
+                .doesNotThrowAnyException();
+    }
+
+    private static void assertUpdateIsRejected(DishUpdate dishUpdate, String expectedMessage) {
+        assertThatThrownBy(() -> DishValidator.validateUpdate(dishUpdate))
                 .isInstanceOf(DomainValidationException.class)
                 .hasMessage(expectedMessage);
     }
@@ -120,5 +133,38 @@ class DishValidatorTest {
                 .build();
 
         assertDishIsAccepted(dish);
+    }
+
+    @Test
+    void shouldAcceptUpdateWithPriceAndDescription() {
+        assertUpdateIsAccepted(new DishUpdate(1, "Con doble carne"));
+    }
+
+    @Test
+    void shouldAcceptUpdateWithOnlyPrice() {
+        assertUpdateIsAccepted(new DishUpdate(30000, null));
+    }
+
+    @Test
+    void shouldAcceptUpdateWithOnlyDescription() {
+        assertUpdateIsAccepted(new DishUpdate(null, "Con doble carne"));
+    }
+
+    @Test
+    void shouldRejectUpdateWithoutFields() {
+        assertUpdateIsRejected(new DishUpdate(null, null), "At least one field must be sent to update");
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    void shouldRejectUpdateWhenPriceIsNotPositive(int price) {
+        assertUpdateIsRejected(new DishUpdate(price, "Con doble carne"), PRICE_MESSAGE);
+    }
+
+    @ParameterizedTest
+    @EmptySource
+    @ValueSource(strings = BLANK)
+    void shouldRejectUpdateWhenDescriptionIsBlank(String description) {
+        assertUpdateIsRejected(new DishUpdate(30000, description), "description is required");
     }
 }

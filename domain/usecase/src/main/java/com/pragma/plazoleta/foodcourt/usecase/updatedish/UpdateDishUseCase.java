@@ -1,0 +1,34 @@
+package com.pragma.plazoleta.foodcourt.usecase.updatedish;
+
+import com.pragma.plazoleta.foodcourt.model.dish.Dish;
+import com.pragma.plazoleta.foodcourt.model.dish.DishUpdate;
+import com.pragma.plazoleta.foodcourt.model.dish.gateways.DishRepository;
+import com.pragma.plazoleta.foodcourt.model.dish.validator.DishValidator;
+import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
+import com.pragma.plazoleta.foodcourt.model.exception.NotFoundException;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
+public class UpdateDishUseCase {
+
+    private final DishRepository dishRepository;
+
+    public Dish updateDish(Long dishId, DishUpdate dishUpdate) {
+        DishValidator.validateUpdate(dishUpdate);
+        Dish dish = findDish(dishId);
+
+        return dishRepository.save(applyChanges(dish, dishUpdate));
+    }
+
+    private Dish findDish(Long dishId) {
+        return dishRepository.findById(dishId)
+                .orElseThrow(() -> new NotFoundException(ErrorMessage.DISH_NOT_FOUND.format(dishId)));
+    }
+
+    private Dish applyChanges(Dish dish, DishUpdate dishUpdate) {
+        return dish.toBuilder()
+                .price(dishUpdate.hasPrice() ? dishUpdate.price() : dish.getPrice())
+                .description(dishUpdate.hasDescription() ? dishUpdate.description() : dish.getDescription())
+                .build();
+    }
+}

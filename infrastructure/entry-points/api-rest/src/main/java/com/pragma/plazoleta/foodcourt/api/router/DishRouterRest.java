@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.api.router;
 
 import com.pragma.plazoleta.foodcourt.api.dto.CreateDishRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.DishResponse;
+import com.pragma.plazoleta.foodcourt.api.dto.UpdateDishRequest;
 import com.pragma.plazoleta.foodcourt.api.error.GlobalErrorHandler;
 import com.pragma.plazoleta.foodcourt.api.handler.DishHandler;
 import io.swagger.v3.oas.annotations.Operation;
@@ -29,7 +30,8 @@ public class DishRouterRest {
     public static final String RESTAURANT_ID_VARIABLE = "restaurantId";
     public static final String RESTAURANT_DISHES_PATH =
             RestaurantRouterRest.RESTAURANTS_PATH + "/{" + RESTAURANT_ID_VARIABLE + "}/dishes";
-    public static final String DISH_BY_ID_PATH = "/api/v1/dishes/{id}";
+    public static final String DISH_ID_VARIABLE = "id";
+    public static final String DISH_BY_ID_PATH = "/api/v1/dishes/{" + DISH_ID_VARIABLE + "}";
 
     private static final String DISHES_TAG = "Dishes";
 
@@ -92,11 +94,70 @@ public class DishRouterRest {
                                     )
                             }
                     )
+            ),
+            @RouterOperation(
+                    path = DISH_BY_ID_PATH,
+                    method = RequestMethod.PATCH,
+                    operation = @Operation(
+                            operationId = "updateDish",
+                            summary = "Update the price and/or the description of a dish",
+                            tags = DISHES_TAG,
+                            parameters = @Parameter(
+                                    name = DISH_ID_VARIABLE,
+                                    in = ParameterIn.PATH,
+                                    required = true,
+                                    description = "Dish id",
+                                    schema = @Schema(type = "integer", format = "int64")
+                            ),
+                            requestBody = @RequestBody(
+                                    required = true,
+                                    content = @Content(
+                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                            schema = @Schema(implementation = UpdateDishRequest.class)
+                                    )
+                            ),
+                            responses = {
+                                    @ApiResponse(
+                                            responseCode = "200",
+                                            description = "Dish updated",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                                    schema = @Schema(implementation = DishResponse.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "400",
+                                            description = "Invalid price or description, no fields to update, "
+                                                    + "non-numeric dish id or malformed request body",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "404",
+                                            description = "The dish does not exist",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "500",
+                                            description = "Unexpected error",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    )
+                            }
+                    )
             )
     })
     public RouterFunction<ServerResponse> dishRoutes(DishHandler dishHandler, GlobalErrorHandler globalErrorHandler) {
         return route()
                 .POST(RESTAURANT_DISHES_PATH, dishHandler::createDish)
+                .PATCH(DISH_BY_ID_PATH, dishHandler::updateDish)
                 .onError(Exception.class, globalErrorHandler::handle)
                 .build();
     }

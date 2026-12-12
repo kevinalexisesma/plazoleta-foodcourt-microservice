@@ -1,15 +1,15 @@
 package com.pragma.plazoleta.foodcourt.api.handler;
 
 import com.pragma.plazoleta.foodcourt.api.dto.CreateDishRequest;
+import com.pragma.plazoleta.foodcourt.api.dto.UpdateDishRequest;
 import com.pragma.plazoleta.foodcourt.api.mapper.DishRestMapper;
 import com.pragma.plazoleta.foodcourt.api.router.DishRouterRest;
 import com.pragma.plazoleta.foodcourt.model.dish.Dish;
 import com.pragma.plazoleta.foodcourt.usecase.createdish.CreateDishUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.updatedish.UpdateDishUseCase;
 import jakarta.servlet.ServletException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.function.ServerRequest;
 import org.springframework.web.servlet.function.ServerResponse;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -22,11 +22,14 @@ import java.net.URI;
 public class DishHandler {
 
     private static final String INVALID_RESTAURANT_ID_MESSAGE = "The restaurant id must be a number";
+    private static final String INVALID_DISH_ID_MESSAGE = "The dish id must be a number";
 
     private final CreateDishUseCase createDishUseCase;
+    private final UpdateDishUseCase updateDishUseCase;
 
     public ServerResponse createDish(ServerRequest request) throws ServletException, IOException {
-        Long restaurantId = restaurantIdFromPath(request);
+        Long restaurantId = PathVariableReader.readId(
+                request, DishRouterRest.RESTAURANT_ID_VARIABLE, INVALID_RESTAURANT_ID_MESSAGE);
         CreateDishRequest createDishRequest = RequestBodyReader.readBody(request, CreateDishRequest.class);
         Dish savedDish = createDishUseCase.createDish(DishRestMapper.toDomain(restaurantId, createDishRequest));
 
@@ -34,13 +37,13 @@ public class DishHandler {
                 .body(DishRestMapper.toResponse(savedDish));
     }
 
-    private static Long restaurantIdFromPath(ServerRequest request) {
-        String restaurantId = request.pathVariable(DishRouterRest.RESTAURANT_ID_VARIABLE);
-        try {
-            return Long.valueOf(restaurantId);
-        } catch (NumberFormatException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, INVALID_RESTAURANT_ID_MESSAGE, exception);
-        }
+    public ServerResponse updateDish(ServerRequest request) throws ServletException, IOException {
+        Long dishId = PathVariableReader.readId(request, DishRouterRest.DISH_ID_VARIABLE, INVALID_DISH_ID_MESSAGE);
+        UpdateDishRequest updateDishRequest = RequestBodyReader.readBody(request, UpdateDishRequest.class);
+        Dish updatedDish = updateDishUseCase.updateDish(dishId, DishRestMapper.toDomain(updateDishRequest));
+
+        return ServerResponse.ok()
+                .body(DishRestMapper.toResponse(updatedDish));
     }
 
     private static URI dishLocation(Long dishId) {

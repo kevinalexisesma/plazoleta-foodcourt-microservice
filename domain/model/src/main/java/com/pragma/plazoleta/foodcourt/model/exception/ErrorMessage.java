@@ -9,10 +9,12 @@ public enum ErrorMessage {
             "digits and an optional +"),
     RESTAURANT_NAME_ONLY_NUMBERS("The restaurant name cannot consist only of numbers"),
     PRICE_MUST_BE_POSITIVE("The price must be a positive integer greater than 0"),
+    NO_FIELDS_TO_UPDATE("At least one field must be sent to update"),
     OWNER_NOT_FOUND("User %s does not exist"),
     USER_IS_NOT_OWNER("User %s does not have the owner role"),
     RESTAURANT_NOT_FOUND("Restaurant %s does not exist"),
     CATEGORY_NOT_FOUND("Category %s does not exist"),
+    DISH_NOT_FOUND("Dish %s does not exist"),
     USER_SERVICE_UNAVAILABLE("The user service is not available");
 
     private final String template;
