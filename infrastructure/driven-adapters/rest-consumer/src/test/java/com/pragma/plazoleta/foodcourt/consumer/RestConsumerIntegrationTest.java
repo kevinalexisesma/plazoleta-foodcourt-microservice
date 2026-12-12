@@ -1,5 +1,6 @@
 package com.pragma.plazoleta.foodcourt.consumer;
 
+import com.pragma.plazoleta.foodcourt.model.user.Role;
 import com.pragma.plazoleta.foodcourt.model.user.User;
 import com.pragma.plazoleta.foodcourt.model.user.gateways.UserGateway;
 import mockwebserver3.MockResponse;
@@ -53,6 +54,6 @@ class RestConsumerIntegrationTest {
         assertThat(userGateway.findById(5L))
                 .get()
                 .extracting(User::getId, User::getRole)
-                .containsExactly(5L, "OWNER");
+                .containsExactly(5L, Role.OWNER);
     }
 }

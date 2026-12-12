@@ -6,14 +6,13 @@ import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantRepository;
 import com.pragma.plazoleta.foodcourt.model.restaurant.validator.RestaurantValidator;
+import com.pragma.plazoleta.foodcourt.model.user.Role;
 import com.pragma.plazoleta.foodcourt.model.user.User;
 import com.pragma.plazoleta.foodcourt.model.user.gateways.UserGateway;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class CreateRestaurantUseCase {
-
-    private static final String OWNER_ROLE_NAME = "OWNER";
 
     private final RestaurantRepository restaurantRepository;
     private final UserGateway userGateway;
@@ -34,7 +33,7 @@ public class CreateRestaurantUseCase {
         User owner = userGateway.findById(ownerId)
                 .orElseThrow(() -> new DomainValidationException(ErrorMessage.OWNER_NOT_FOUND.format(ownerId)));
 
-        if (!OWNER_ROLE_NAME.equals(owner.getRole())) {
+        if (owner.getRole() != Role.OWNER) {
             throw new DomainValidationException(ErrorMessage.USER_IS_NOT_OWNER.format(ownerId));
         }
     }

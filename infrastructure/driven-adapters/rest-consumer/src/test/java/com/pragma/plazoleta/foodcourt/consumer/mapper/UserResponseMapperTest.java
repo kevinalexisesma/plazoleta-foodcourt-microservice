@@ -1,19 +1,35 @@
 package com.pragma.plazoleta.foodcourt.consumer.mapper;
 
 import com.pragma.plazoleta.foodcourt.consumer.user.UserResponse;
+import com.pragma.plazoleta.foodcourt.model.user.Role;
 import com.pragma.plazoleta.foodcourt.model.user.User;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 class UserResponseMapperTest {
 
-    @Test
-    void shouldMapIdAndRoleFromResponseToUser() {
-        UserResponse userResponse = new UserResponse(5L, "OWNER");
+    @ParameterizedTest
+    @EnumSource(Role.class)
+    void shouldMapIdAndRoleFromResponseToUser(Role role) {
+        UserResponse userResponse = new UserResponse(5L, role.name());
 
         User user = UserResponseMapper.toDomain(userResponse);
 
-        assertThat(user).usingRecursiveComparison().isEqualTo(userResponse);
+        assertThat(user.getId()).isEqualTo(5L);
+        assertThat(user.getRole()).isEqualTo(role);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"SUPERVISOR", "owner", ""})
+    void shouldLeaveUserWithoutRoleWhenItIsUnknown(String unknownRole) {
+        User user = UserResponseMapper.toDomain(new UserResponse(5L, unknownRole));
+
+        assertThat(user.getId()).isEqualTo(5L);
+        assertThat(user.getRole()).isNull();
     }
 }
