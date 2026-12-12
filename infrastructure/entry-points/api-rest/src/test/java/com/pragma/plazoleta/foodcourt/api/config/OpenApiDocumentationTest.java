@@ -44,6 +44,7 @@ class OpenApiDocumentationTest {
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".operationId").isEqualTo("createRestaurant")
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['201']").exists()
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['400']").exists()
+                .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['409']").exists()
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['500']").exists()
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['503']").exists()
                 .jsonPath("$.components.schemas.CreateRestaurantRequest.properties.ownerId").exists()

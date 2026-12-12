@@ -31,7 +31,7 @@ public class RestaurantData {
     @Column(name = "direccion", nullable = false, length = 255)
     private String address;
 
-    @Column(name = "nit", nullable = false, length = 20)
+    @Column(name = "nit", nullable = false, unique = true, length = 20)
     private String nit;
 
     @Column(name = "telefono", nullable = false, length = 13)

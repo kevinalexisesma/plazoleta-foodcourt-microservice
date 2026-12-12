@@ -1,5 +1,6 @@
 package com.pragma.plazoleta.foodcourt.usecase.createrestaurant;
 
+import com.pragma.plazoleta.foodcourt.model.exception.AlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
@@ -20,6 +21,7 @@ public class CreateRestaurantUseCase {
     public Restaurant createRestaurant(Restaurant restaurant) {
         RestaurantValidator.validate(restaurant);
         validateOwnerRole(restaurant.getOwnerId());
+        validateNitIsNotRegistered(restaurant.getNit());
 
         Restaurant restaurantToSave = restaurant.toBuilder()
                 .id(null)
@@ -34,6 +36,12 @@ public class CreateRestaurantUseCase {
 
         if (!OWNER_ROLE_NAME.equals(owner.getRole())) {
             throw new DomainValidationException(ErrorMessage.USER_IS_NOT_OWNER.format(ownerId));
+        }
+    }
+
+    private void validateNitIsNotRegistered(String nit) {
+        if (restaurantRepository.existsByNit(nit)) {
+            throw new AlreadyExistsException(ErrorMessage.NIT_ALREADY_EXISTS.format());
         }
     }
 }
