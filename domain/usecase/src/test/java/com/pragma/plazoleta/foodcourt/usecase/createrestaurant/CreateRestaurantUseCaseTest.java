@@ -4,13 +4,14 @@ import com.pragma.plazoleta.foodcourt.model.exception.AlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantRepository;
+import com.pragma.plazoleta.foodcourt.model.user.Role;
 import com.pragma.plazoleta.foodcourt.model.user.User;
 import com.pragma.plazoleta.foodcourt.model.user.gateways.UserGateway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
@@ -31,7 +32,6 @@ import static org.mockito.Mockito.when;
 class CreateRestaurantUseCaseTest {
 
     private static final Long OWNER_ID = 1L;
-    private static final String OWNER_ROLE_NAME = "OWNER";
     private static final String NIT = "900123456";
 
     @Mock
@@ -57,7 +57,7 @@ class CreateRestaurantUseCaseTest {
                 .build();
     }
 
-    private void givenUserHasRole(String role) {
+    private void givenUserHasRole(Role role) {
         User user = User.builder()
                 .id(OWNER_ID)
                 .role(role)
@@ -74,7 +74,7 @@ class CreateRestaurantUseCaseTest {
         Restaurant savedRestaurant = validRestaurant().toBuilder()
                 .id(10L)
                 .build();
-        givenUserHasRole(OWNER_ROLE_NAME);
+        givenUserHasRole(Role.OWNER);
         givenNitIsNotRegistered();
         when(restaurantRepository.save(any(Restaurant.class))).thenReturn(savedRestaurant);
 
@@ -88,7 +88,7 @@ class CreateRestaurantUseCaseTest {
         Restaurant request = validRestaurant().toBuilder()
                 .id(99L)
                 .build();
-        givenUserHasRole(OWNER_ROLE_NAME);
+        givenUserHasRole(Role.OWNER);
         givenNitIsNotRegistered();
 
         createRestaurantUseCase.createRestaurant(request);
@@ -128,8 +128,8 @@ class CreateRestaurantUseCaseTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"ADMIN", "EMPLOYEE", "CLIENT"})
-    void shouldThrowAndNotSaveWhenUserIsNotOwner(String role) {
+    @EnumSource(value = Role.class, names = "OWNER", mode = EnumSource.Mode.EXCLUDE)
+    void shouldThrowAndNotSaveWhenUserIsNotOwner(Role role) {
         givenUserHasRole(role);
 
         assertThatThrownBy(() -> createRestaurantUseCase.createRestaurant(validRestaurant()))
@@ -141,7 +141,7 @@ class CreateRestaurantUseCaseTest {
 
     @Test
     void shouldThrowAndNotSaveWhenNitIsAlreadyRegistered() {
-        givenUserHasRole(OWNER_ROLE_NAME);
+        givenUserHasRole(Role.OWNER);
         when(restaurantRepository.existsByNit(NIT)).thenReturn(true);
 
         assertThatThrownBy(() -> createRestaurantUseCase.createRestaurant(validRestaurant()))

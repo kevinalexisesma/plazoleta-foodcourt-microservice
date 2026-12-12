@@ -27,7 +27,8 @@ import static org.springframework.web.servlet.function.RouterFunctions.route;
 public class DishRouterRest {
 
     public static final String RESTAURANT_ID_VARIABLE = "restaurantId";
-    public static final String RESTAURANT_DISHES_PATH = "/api/v1/restaurants/{" + RESTAURANT_ID_VARIABLE + "}/dishes";
+    public static final String RESTAURANT_DISHES_PATH =
+            RestaurantRouterRest.RESTAURANTS_PATH + "/{" + RESTAURANT_ID_VARIABLE + "}/dishes";
     public static final String DISH_BY_ID_PATH = "/api/v1/dishes/{id}";
 
     private static final String DISHES_TAG = "Dishes";

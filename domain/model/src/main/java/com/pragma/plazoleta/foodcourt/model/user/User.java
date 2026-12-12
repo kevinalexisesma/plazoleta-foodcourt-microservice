@@ -12,5 +12,5 @@ import lombok.Setter;
 public class User {
 
     private Long id;
-    private String role;
+    private Role role;
 }

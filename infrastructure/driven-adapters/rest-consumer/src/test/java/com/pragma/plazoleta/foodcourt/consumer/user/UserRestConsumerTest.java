@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.consumer.user;
 
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.exception.ExternalServiceException;
+import com.pragma.plazoleta.foodcourt.model.user.Role;
 import com.pragma.plazoleta.foodcourt.model.user.User;
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
@@ -99,7 +100,7 @@ class UserRestConsumerTest {
 
         Optional<User> user = userRestConsumer.findById(USER_ID);
 
-        assertThat(user).get().extracting(User::getId, User::getRole).containsExactly(USER_ID, "OWNER");
+        assertThat(user).get().extracting(User::getId, User::getRole).containsExactly(USER_ID, Role.OWNER);
         RecordedRequest request = usersServer.takeRequest();
         assertThat(request.getMethod()).isEqualTo("GET");
         assertThat(request.getTarget()).isEqualTo("/api/v1/users/5");
