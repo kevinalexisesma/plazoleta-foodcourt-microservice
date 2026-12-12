@@ -64,6 +64,14 @@ public class RestaurantRouterRest {
                                             )
                                     ),
                                     @ApiResponse(
+                                            responseCode = "409",
+                                            description = "NIT already registered",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
                                             responseCode = "500",
                                             description = "Unexpected error",
                                             content = @Content(

@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.api.router;
 
 import com.pragma.plazoleta.foodcourt.api.error.GlobalErrorHandler;
 import com.pragma.plazoleta.foodcourt.api.handler.RestaurantHandler;
+import com.pragma.plazoleta.foodcourt.model.exception.AlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.exception.ExternalServiceException;
@@ -100,6 +101,8 @@ class RestaurantRouterRestTest {
                         "User 2 does not exist"),
                 Arguments.of(new DomainValidationException(ErrorMessage.USER_IS_NOT_OWNER.format(2L)), 400,
                         "User 2 does not have the owner role"),
+                Arguments.of(new AlreadyExistsException(ErrorMessage.NIT_ALREADY_EXISTS.format()), 409,
+                        "This NIT is already registered"),
                 Arguments.of(new ExternalServiceException(userServiceUnavailable, new ConnectException("refused")),
                         503, userServiceUnavailable),
                 Arguments.of(new IllegalStateException("Database is down"), 500, UNEXPECTED_ERROR_DETAIL)

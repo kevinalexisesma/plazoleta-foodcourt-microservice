@@ -4,6 +4,7 @@ public enum ErrorMessage {
 
     REQUIRED_FIELD("%s is required"),
     NIT_INVALID_FORMAT("The NIT must consist solely of numbers"),
+    NIT_ALREADY_EXISTS("This NIT is already registered"),
     PHONE_INVALID_FORMAT("The phone number must not be longer than 13 characters and must consist only of " +
             "digits and an optional +"),
     RESTAURANT_NAME_ONLY_NUMBERS("The restaurant name cannot consist only of numbers"),

@@ -1,5 +1,6 @@
 package com.pragma.plazoleta.foodcourt.usecase.createrestaurant;
 
+import com.pragma.plazoleta.foodcourt.model.exception.AlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantRepository;
@@ -21,6 +22,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -30,6 +32,7 @@ class CreateRestaurantUseCaseTest {
 
     private static final Long OWNER_ID = 1L;
     private static final String OWNER_ROLE_NAME = "OWNER";
+    private static final String NIT = "900123456";
 
     @Mock
     private RestaurantRepository restaurantRepository;
@@ -47,7 +50,7 @@ class CreateRestaurantUseCaseTest {
         return Restaurant.builder()
                 .name("Restaurante El Sabor")
                 .address("Calle 10 # 5-20")
-                .nit("900123456")
+                .nit(NIT)
                 .phone("+573005698325")
                 .logoUrl("https://cdn.example.com/logos/el-sabor.png")
                 .ownerId(OWNER_ID)
@@ -62,12 +65,17 @@ class CreateRestaurantUseCaseTest {
         when(userGateway.findById(OWNER_ID)).thenReturn(Optional.of(user));
     }
 
+    private void givenNitIsNotRegistered() {
+        when(restaurantRepository.existsByNit(NIT)).thenReturn(false);
+    }
+
     @Test
     void shouldReturnRestaurantSavedByRepository() {
         Restaurant savedRestaurant = validRestaurant().toBuilder()
                 .id(10L)
                 .build();
         givenUserHasRole(OWNER_ROLE_NAME);
+        givenNitIsNotRegistered();
         when(restaurantRepository.save(any(Restaurant.class))).thenReturn(savedRestaurant);
 
         Restaurant result = createRestaurantUseCase.createRestaurant(validRestaurant());
@@ -81,6 +89,7 @@ class CreateRestaurantUseCaseTest {
                 .id(99L)
                 .build();
         givenUserHasRole(OWNER_ROLE_NAME);
+        givenNitIsNotRegistered();
 
         createRestaurantUseCase.createRestaurant(request);
 
@@ -128,5 +137,17 @@ class CreateRestaurantUseCaseTest {
                 .hasMessage("User 1 does not have the owner role");
 
         verifyNoInteractions(restaurantRepository);
+    }
+
+    @Test
+    void shouldThrowAndNotSaveWhenNitIsAlreadyRegistered() {
+        givenUserHasRole(OWNER_ROLE_NAME);
+        when(restaurantRepository.existsByNit(NIT)).thenReturn(true);
+
+        assertThatThrownBy(() -> createRestaurantUseCase.createRestaurant(validRestaurant()))
+                .isInstanceOf(AlreadyExistsException.class)
+                .hasMessage("This NIT is already registered");
+
+        verify(restaurantRepository, never()).save(any(Restaurant.class));
     }
 }
