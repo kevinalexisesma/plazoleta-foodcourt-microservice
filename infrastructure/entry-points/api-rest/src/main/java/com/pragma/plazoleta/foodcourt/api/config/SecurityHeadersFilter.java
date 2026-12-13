@@ -8,6 +8,8 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 
 import java.io.IOException;
@@ -15,6 +17,7 @@ import java.util.Map;
 
 @Configuration
 @WebFilter("/**")
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class SecurityHeadersFilter implements Filter {
 
     private static final Map<String, String> SECURITY_HEADERS = Map.of(

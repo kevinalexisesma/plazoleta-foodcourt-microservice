@@ -1,5 +1,6 @@
 package com.pragma.plazoleta.foodcourt.api.router;
 
+import com.pragma.plazoleta.foodcourt.api.config.OpenApiConfig;
 import com.pragma.plazoleta.foodcourt.api.dto.CreateDishRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.DishResponse;
 import com.pragma.plazoleta.foodcourt.api.dto.UpdateDishRequest;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springdoc.core.annotations.RouterOperation;
 import org.springdoc.core.annotations.RouterOperations;
 import org.springframework.context.annotation.Bean;
@@ -44,6 +46,7 @@ public class DishRouterRest {
                             operationId = "createDish",
                             summary = "Create a dish in an existing restaurant",
                             tags = DISHES_TAG,
+                            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
                             parameters = @Parameter(
                                     name = RESTAURANT_ID_VARIABLE,
                                     in = ParameterIn.PATH,
@@ -77,6 +80,22 @@ public class DishRouterRest {
                                             )
                                     ),
                                     @ApiResponse(
+                                            responseCode = "401",
+                                            description = "Missing, invalid or expired access token",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "403",
+                                            description = "The caller is not the owner of the restaurant",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
                                             responseCode = "404",
                                             description = "The restaurant does not exist",
                                             content = @Content(
@@ -102,6 +121,7 @@ public class DishRouterRest {
                             operationId = "updateDish",
                             summary = "Update the price and/or the description of a dish",
                             tags = DISHES_TAG,
+                            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
                             parameters = @Parameter(
                                     name = DISH_ID_VARIABLE,
                                     in = ParameterIn.PATH,
@@ -129,6 +149,22 @@ public class DishRouterRest {
                                             responseCode = "400",
                                             description = "Invalid price or description, no fields to update, "
                                                     + "non-numeric dish id or malformed request body",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "401",
+                                            description = "Missing, invalid or expired access token",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "403",
+                                            description = "The caller is not the owner of the restaurant",
                                             content = @Content(
                                                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                                                     schema = @Schema(implementation = ProblemDetail.class)

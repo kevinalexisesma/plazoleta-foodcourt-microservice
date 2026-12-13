@@ -28,19 +28,22 @@ public class DishHandler {
     private final UpdateDishUseCase updateDishUseCase;
 
     public ServerResponse createDish(ServerRequest request) throws ServletException, IOException {
+        Long userId = AuthenticatedUserReader.readUserId(request);
         Long restaurantId = PathVariableReader.readId(
                 request, DishRouterRest.RESTAURANT_ID_VARIABLE, INVALID_RESTAURANT_ID_MESSAGE);
         CreateDishRequest createDishRequest = RequestBodyReader.readBody(request, CreateDishRequest.class);
-        Dish savedDish = createDishUseCase.createDish(DishRestMapper.toDomain(restaurantId, createDishRequest));
+        Dish savedDish = createDishUseCase.createDish(
+                DishRestMapper.toDomain(restaurantId, createDishRequest), userId);
 
         return ServerResponse.created(dishLocation(savedDish.getId()))
                 .body(DishRestMapper.toResponse(savedDish));
     }
 
     public ServerResponse updateDish(ServerRequest request) throws ServletException, IOException {
+        Long userId = AuthenticatedUserReader.readUserId(request);
         Long dishId = PathVariableReader.readId(request, DishRouterRest.DISH_ID_VARIABLE, INVALID_DISH_ID_MESSAGE);
         UpdateDishRequest updateDishRequest = RequestBodyReader.readBody(request, UpdateDishRequest.class);
-        Dish updatedDish = updateDishUseCase.updateDish(dishId, DishRestMapper.toDomain(updateDishRequest));
+        Dish updatedDish = updateDishUseCase.updateDish(dishId, DishRestMapper.toDomain(updateDishRequest), userId);
 
         return ServerResponse.ok()
                 .body(DishRestMapper.toResponse(updatedDish));

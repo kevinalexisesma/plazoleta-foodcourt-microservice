@@ -4,6 +4,7 @@ import com.pragma.plazoleta.foodcourt.model.category.gateways.CategoryRepository
 import com.pragma.plazoleta.foodcourt.model.dish.Dish;
 import com.pragma.plazoleta.foodcourt.model.dish.gateways.DishRepository;
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
+import com.pragma.plazoleta.foodcourt.model.exception.ForbiddenOperationException;
 import com.pragma.plazoleta.foodcourt.model.exception.NotFoundException;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantRepository;
@@ -32,6 +33,7 @@ class CreateDishUseCaseTest {
 
     private static final Long RESTAURANT_ID = 1L;
     private static final Long CATEGORY_ID = 3L;
+    private static final Long OWNER_ID = 2L;
 
     @Mock
     private DishRepository dishRepository;
@@ -62,7 +64,7 @@ class CreateDishUseCaseTest {
     private void givenRestaurantExists() {
         Restaurant restaurant = Restaurant.builder()
                 .id(RESTAURANT_ID)
-                .ownerId(2L)
+                .ownerId(OWNER_ID)
                 .build();
         when(restaurantRepository.findById(RESTAURANT_ID)).thenReturn(Optional.of(restaurant));
     }
@@ -81,7 +83,7 @@ class CreateDishUseCaseTest {
         givenCategoryExists(true);
         when(dishRepository.save(any(Dish.class))).thenReturn(savedDish);
 
-        Dish result = createDishUseCase.createDish(validDish());
+        Dish result = createDishUseCase.createDish(validDish(), OWNER_ID);
 
         assertThat(result).isSameAs(savedDish);
     }
@@ -97,7 +99,7 @@ class CreateDishUseCaseTest {
         givenRestaurantExists();
         givenCategoryExists(true);
 
-        createDishUseCase.createDish(request);
+        createDishUseCase.createDish(request, OWNER_ID);
 
         verify(dishRepository).save(dishCaptor.capture());
         Dish dishToSave = dishCaptor.getValue();
@@ -115,7 +117,7 @@ class CreateDishUseCaseTest {
                 .price(0)
                 .build();
 
-        assertThatThrownBy(() -> createDishUseCase.createDish(request))
+        assertThatThrownBy(() -> createDishUseCase.createDish(request, OWNER_ID))
                 .isInstanceOf(DomainValidationException.class)
                 .hasMessage("The price must be a positive integer greater than 0");
 
@@ -126,9 +128,20 @@ class CreateDishUseCaseTest {
     void shouldThrowNotFoundAndNotSaveWhenRestaurantDoesNotExist() {
         when(restaurantRepository.findById(RESTAURANT_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> createDishUseCase.createDish(validDish()))
+        assertThatThrownBy(() -> createDishUseCase.createDish(validDish(), OWNER_ID))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Restaurant 1 does not exist");
+
+        verifyNoInteractions(categoryRepository, dishRepository);
+    }
+
+    @Test
+    void shouldThrowForbiddenAndNotSaveWhenUserIsNotTheRestaurantOwner() {
+        givenRestaurantExists();
+
+        assertThatThrownBy(() -> createDishUseCase.createDish(validDish(), 5L))
+                .isInstanceOf(ForbiddenOperationException.class)
+                .hasMessage("User 5 is not the owner of restaurant 1");
 
         verifyNoInteractions(categoryRepository, dishRepository);
     }
@@ -138,7 +151,7 @@ class CreateDishUseCaseTest {
         givenRestaurantExists();
         givenCategoryExists(false);
 
-        assertThatThrownBy(() -> createDishUseCase.createDish(validDish()))
+        assertThatThrownBy(() -> createDishUseCase.createDish(validDish(), OWNER_ID))
                 .isInstanceOf(DomainValidationException.class)
                 .hasMessage("Category 3 does not exist");
 
