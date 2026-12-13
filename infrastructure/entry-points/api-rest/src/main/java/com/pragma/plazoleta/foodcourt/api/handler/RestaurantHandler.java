@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.api.handler;
 
 import com.pragma.plazoleta.foodcourt.api.dto.CreateRestaurantRequest;
+import com.pragma.plazoleta.foodcourt.api.error.ApiErrorMessage;
 import com.pragma.plazoleta.foodcourt.api.mapper.RestaurantRestMapper;
 import com.pragma.plazoleta.foodcourt.api.router.RestaurantRouterRest;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
@@ -20,8 +21,6 @@ import java.net.URI;
 @RequiredArgsConstructor
 public class RestaurantHandler {
 
-    static final String INVALID_RESTAURANT_ID_MESSAGE = "The restaurant id must be a number";
-
     private final CreateRestaurantUseCase createRestaurantUseCase;
     private final GetRestaurantByIdUseCase getRestaurantByIdUseCase;
 
@@ -37,7 +36,7 @@ public class RestaurantHandler {
 
     public ServerResponse getRestaurantById(ServerRequest request) {
         Long restaurantId = PathVariableReader.readId(
-                request, RestaurantRouterRest.RESTAURANT_ID_VARIABLE, INVALID_RESTAURANT_ID_MESSAGE);
+                request, RestaurantRouterRest.RESTAURANT_ID_VARIABLE, ApiErrorMessage.INVALID_RESTAURANT_ID);
         Restaurant restaurant = getRestaurantByIdUseCase.getRestaurantById(restaurantId);
 
         return ServerResponse.ok()

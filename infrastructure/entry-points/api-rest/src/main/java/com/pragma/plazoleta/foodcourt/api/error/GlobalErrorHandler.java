@@ -21,9 +21,6 @@ import java.net.URI;
 @Component
 public class GlobalErrorHandler {
 
-    private static final String MALFORMED_BODY_DETAIL = "Malformed request body";
-    private static final String UNEXPECTED_ERROR_DETAIL = "An unexpected error occurred";
-
     public ServerResponse handle(Throwable error, ServerRequest request) {
         ProblemDetail problemDetail = toProblemDetail(error, request);
         problemDetail.setInstance(URI.create(request.path()));
@@ -40,7 +37,8 @@ public class GlobalErrorHandler {
             case NotFoundException exception -> problem(HttpStatus.NOT_FOUND, exception.getMessage());
             case ForbiddenOperationException exception -> problem(HttpStatus.FORBIDDEN, exception.getMessage());
             case ExternalServiceException exception -> serviceUnavailable(exception, request);
-            case HttpMessageNotReadableException _ -> problem(HttpStatus.BAD_REQUEST, MALFORMED_BODY_DETAIL);
+            case HttpMessageNotReadableException _ ->
+                    problem(HttpStatus.BAD_REQUEST, ApiErrorMessage.MALFORMED_BODY.getMessage());
             case ErrorResponse errorResponse -> errorResponse.getBody();
             default -> unexpectedError(error, request);
         };
@@ -53,7 +51,7 @@ public class GlobalErrorHandler {
 
     private static ProblemDetail unexpectedError(Throwable error, ServerRequest request) {
         log.error("Unexpected error processing {} {}", request.method(), request.path(), error);
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED_ERROR_DETAIL);
+        return problem(HttpStatus.INTERNAL_SERVER_ERROR, ApiErrorMessage.UNEXPECTED_ERROR.getMessage());
     }
 
     private static ProblemDetail problem(HttpStatus status, String detail) {

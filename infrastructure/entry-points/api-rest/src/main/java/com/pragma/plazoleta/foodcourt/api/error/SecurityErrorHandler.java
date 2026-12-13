@@ -22,8 +22,6 @@ import java.net.URI;
 public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     private static final String BEARER_CHALLENGE = "Bearer";
-    private static final String AUTHENTICATION_REQUIRED_DETAIL = "A valid access token is required";
-    private static final String ACCESS_DENIED_DETAIL = "Your role is not allowed to perform this action";
 
     private final JsonMapper jsonMapper;
 
@@ -31,18 +29,18 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException exception) throws IOException {
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, BEARER_CHALLENGE);
-        writeProblem(request, response, HttpStatus.UNAUTHORIZED, AUTHENTICATION_REQUIRED_DETAIL);
+        writeProblem(request, response, HttpStatus.UNAUTHORIZED, ApiErrorMessage.AUTHENTICATION_REQUIRED);
     }
 
     @Override
     public void handle(HttpServletRequest request, HttpServletResponse response,
                        AccessDeniedException exception) throws IOException {
-        writeProblem(request, response, HttpStatus.FORBIDDEN, ACCESS_DENIED_DETAIL);
+        writeProblem(request, response, HttpStatus.FORBIDDEN, ApiErrorMessage.ACCESS_DENIED);
     }
 
     private void writeProblem(HttpServletRequest request, HttpServletResponse response,
-                              HttpStatus status, String detail) throws IOException {
-        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
+                              HttpStatus status, ApiErrorMessage errorMessage) throws IOException {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, errorMessage.getMessage());
         problemDetail.setInstance(URI.create(request.getRequestURI()));
 
         response.setStatus(status.value());
