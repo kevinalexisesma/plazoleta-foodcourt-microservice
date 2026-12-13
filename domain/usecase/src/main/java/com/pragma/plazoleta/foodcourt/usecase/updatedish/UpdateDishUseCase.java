@@ -6,9 +6,8 @@ import com.pragma.plazoleta.foodcourt.model.dish.gateways.DishRepository;
 import com.pragma.plazoleta.foodcourt.model.dish.validator.DishValidator;
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.exception.NotFoundException;
-import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantRepository;
-import com.pragma.plazoleta.foodcourt.model.restaurant.validator.RestaurantValidator;
+import com.pragma.plazoleta.foodcourt.model.restaurant.validator.RestaurantOwnershipValidator;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -20,7 +19,7 @@ public class UpdateDishUseCase {
     public Dish updateDish(Long dishId, DishUpdate dishUpdate, Long userId) {
         DishValidator.validateUpdate(dishUpdate);
         Dish dish = findDish(dishId);
-        RestaurantValidator.validateOwnership(findRestaurant(dish.getRestaurantId()), userId);
+        RestaurantOwnershipValidator.validateOwnership(dish.getRestaurantId(), userId, restaurantRepository);
 
         return dishRepository.save(applyChanges(dish, dishUpdate));
     }
@@ -28,11 +27,6 @@ public class UpdateDishUseCase {
     private Dish findDish(Long dishId) {
         return dishRepository.findById(dishId)
                 .orElseThrow(() -> new NotFoundException(ErrorMessage.DISH_NOT_FOUND.format(dishId)));
-    }
-
-    private Restaurant findRestaurant(Long restaurantId) {
-        return restaurantRepository.findById(restaurantId)
-                .orElseThrow(() -> new NotFoundException(ErrorMessage.RESTAURANT_NOT_FOUND.format(restaurantId)));
     }
 
     private Dish applyChanges(Dish dish, DishUpdate dishUpdate) {

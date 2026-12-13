@@ -1,11 +1,13 @@
 package com.pragma.plazoleta.foodcourt.api.handler;
 
+import com.pragma.plazoleta.foodcourt.api.dto.ChangeDishStatusRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.CreateDishRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.UpdateDishRequest;
 import com.pragma.plazoleta.foodcourt.api.error.ApiErrorMessage;
 import com.pragma.plazoleta.foodcourt.api.mapper.DishRestMapper;
 import com.pragma.plazoleta.foodcourt.api.router.DishRouterRest;
 import com.pragma.plazoleta.foodcourt.model.dish.Dish;
+import com.pragma.plazoleta.foodcourt.usecase.changedishstatus.ChangeDishStatusUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.createdish.CreateDishUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.updatedish.UpdateDishUseCase;
 import jakarta.servlet.ServletException;
@@ -24,6 +26,7 @@ public class DishHandler {
 
     private final CreateDishUseCase createDishUseCase;
     private final UpdateDishUseCase updateDishUseCase;
+    private final ChangeDishStatusUseCase changeDishStatusUseCase;
 
     public ServerResponse createDish(ServerRequest request) throws ServletException, IOException {
         Long userId = AuthenticatedUserReader.readUserId(request);
@@ -43,6 +46,18 @@ public class DishHandler {
                 request, DishRouterRest.DISH_ID_VARIABLE, ApiErrorMessage.INVALID_DISH_ID);
         UpdateDishRequest updateDishRequest = RequestBodyReader.readBody(request, UpdateDishRequest.class);
         Dish updatedDish = updateDishUseCase.updateDish(dishId, DishRestMapper.toDomain(updateDishRequest), userId);
+
+        return ServerResponse.ok()
+                .body(DishRestMapper.toResponse(updatedDish));
+    }
+
+    public ServerResponse changeDishStatus(ServerRequest request) throws ServletException, IOException {
+        Long userId = AuthenticatedUserReader.readUserId(request);
+        Long dishId = PathVariableReader.readId(
+                request, DishRouterRest.DISH_ID_VARIABLE, ApiErrorMessage.INVALID_DISH_ID);
+        ChangeDishStatusRequest changeDishStatusRequest = RequestBodyReader.readBody(
+                request, ChangeDishStatusRequest.class);
+        Dish updatedDish = changeDishStatusUseCase.changeDishStatus(dishId, changeDishStatusRequest.active(), userId);
 
         return ServerResponse.ok()
                 .body(DishRestMapper.toResponse(updatedDish));

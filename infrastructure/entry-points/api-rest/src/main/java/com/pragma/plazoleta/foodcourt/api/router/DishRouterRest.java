@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.api.router;
 
 import com.pragma.plazoleta.foodcourt.api.config.OpenApiConfig;
+import com.pragma.plazoleta.foodcourt.api.dto.ChangeDishStatusRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.CreateDishRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.DishResponse;
 import com.pragma.plazoleta.foodcourt.api.dto.UpdateDishRequest;
@@ -34,6 +35,7 @@ public class DishRouterRest {
             RestaurantRouterRest.RESTAURANTS_PATH + "/{" + RESTAURANT_ID_VARIABLE + "}/dishes";
     public static final String DISH_ID_VARIABLE = "id";
     public static final String DISH_BY_ID_PATH = "/api/v1/dishes/{" + DISH_ID_VARIABLE + "}";
+    public static final String DISH_STATUS_PATH = DISH_BY_ID_PATH + "/status";
 
     private static final String DISHES_TAG = "Dishes";
 
@@ -188,12 +190,87 @@ public class DishRouterRest {
                                     )
                             }
                     )
+            ),
+            @RouterOperation(
+                    path = DISH_STATUS_PATH,
+                    method = RequestMethod.PATCH,
+                    operation = @Operation(
+                            operationId = "changeDishStatus",
+                            summary = "Enable or disable a dish",
+                            tags = DISHES_TAG,
+                            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
+                            parameters = @Parameter(
+                                    name = DISH_ID_VARIABLE,
+                                    in = ParameterIn.PATH,
+                                    required = true,
+                                    description = "Dish id",
+                                    schema = @Schema(type = "integer", format = "int64")
+                            ),
+                            requestBody = @RequestBody(
+                                    required = true,
+                                    content = @Content(
+                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                            schema = @Schema(implementation = ChangeDishStatusRequest.class)
+                                    )
+                            ),
+                            responses = {
+                                    @ApiResponse(
+                                            responseCode = "200",
+                                            description = "Dish enabled or disabled",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                                    schema = @Schema(implementation = DishResponse.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "400",
+                                            description = "Missing status, non-numeric dish id or malformed request body",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "401",
+                                            description = "Missing, invalid or expired access token",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "403",
+                                            description = "The caller is not the owner of the restaurant",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "404",
+                                            description = "The dish does not exist",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "500",
+                                            description = "Unexpected error",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    )
+                            }
+                    )
             )
     })
     public RouterFunction<ServerResponse> dishRoutes(DishHandler dishHandler, GlobalErrorHandler globalErrorHandler) {
         return route()
                 .POST(RESTAURANT_DISHES_PATH, dishHandler::createDish)
                 .PATCH(DISH_BY_ID_PATH, dishHandler::updateDish)
+                .PATCH(DISH_STATUS_PATH, dishHandler::changeDishStatus)
                 .onError(Exception.class, globalErrorHandler::handle)
                 .build();
     }
