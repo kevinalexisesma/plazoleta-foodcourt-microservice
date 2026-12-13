@@ -49,7 +49,8 @@ public class SecurityConfig {
                         .hasAuthority(Role.OWNER.name())
                         .requestMatchers(HttpMethod.POST, DishRouterRest.RESTAURANT_DISHES_PATH)
                         .hasAuthority(Role.OWNER.name())
-                        .requestMatchers(HttpMethod.PATCH, DishRouterRest.DISH_BY_ID_PATH)
+                        .requestMatchers(
+                                HttpMethod.PATCH, DishRouterRest.DISH_BY_ID_PATH, DishRouterRest.DISH_STATUS_PATH)
                         .hasAuthority(Role.OWNER.name())
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(resourceServer -> resourceServer
