@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.model.restaurant.validator;
 
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
+import com.pragma.plazoleta.foodcourt.model.exception.ForbiddenOperationException;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -167,5 +168,26 @@ class RestaurantValidatorTest {
                 .build();
 
         assertRestaurantIsAccepted(restaurant);
+    }
+
+    @Test
+    void shouldNotThrowWhenUserIsTheRestaurantOwner() {
+        Restaurant restaurant = validRestaurant().toBuilder()
+                .id(10L)
+                .build();
+
+        assertThatCode(() -> RestaurantValidator.validateOwnership(restaurant, 1L))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void shouldThrowForbiddenWhenUserIsNotTheRestaurantOwner() {
+        Restaurant restaurant = validRestaurant().toBuilder()
+                .id(10L)
+                .build();
+
+        assertThatThrownBy(() -> RestaurantValidator.validateOwnership(restaurant, 2L))
+                .isInstanceOf(ForbiddenOperationException.class)
+                .hasMessage("User 2 is not the owner of restaurant 10");
     }
 }

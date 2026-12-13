@@ -18,6 +18,7 @@ public class RestConsumerConfig {
     public RestClient userRestClient(RestClient.Builder builder) {
         return builder
                 .baseUrl(usersUrl)
+                .requestInterceptor(new BearerTokenForwardingInterceptor())
                 .build();
     }
 }

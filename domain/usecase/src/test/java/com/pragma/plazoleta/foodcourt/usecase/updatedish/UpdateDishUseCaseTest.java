@@ -4,7 +4,10 @@ import com.pragma.plazoleta.foodcourt.model.dish.Dish;
 import com.pragma.plazoleta.foodcourt.model.dish.DishUpdate;
 import com.pragma.plazoleta.foodcourt.model.dish.gateways.DishRepository;
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
+import com.pragma.plazoleta.foodcourt.model.exception.ForbiddenOperationException;
 import com.pragma.plazoleta.foodcourt.model.exception.NotFoundException;
+import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
+import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -27,11 +30,16 @@ import static org.mockito.Mockito.when;
 class UpdateDishUseCaseTest {
 
     private static final Long DISH_ID = 10L;
+    private static final Long RESTAURANT_ID = 1L;
+    private static final Long OWNER_ID = 2L;
     private static final Integer NEW_PRICE = 30000;
     private static final String NEW_DESCRIPTION = "Con doble carne y queso azul";
 
     @Mock
     private DishRepository dishRepository;
+
+    @Mock
+    private RestaurantRepository restaurantRepository;
 
     @InjectMocks
     private UpdateDishUseCase updateDishUseCase;
@@ -47,13 +55,26 @@ class UpdateDishUseCaseTest {
                 .description("Carne de res, queso cheddar y papas a la francesa")
                 .imageUrl("https://cdn.example.com/dishes/hamburguesa.png")
                 .categoryId(3L)
-                .restaurantId(1L)
+                .restaurantId(RESTAURANT_ID)
                 .active(false)
                 .build();
     }
 
     private void givenDishExists() {
         when(dishRepository.findById(DISH_ID)).thenReturn(Optional.of(storedDish()));
+    }
+
+    private void givenRestaurantExists() {
+        Restaurant restaurant = Restaurant.builder()
+                .id(RESTAURANT_ID)
+                .ownerId(OWNER_ID)
+                .build();
+        when(restaurantRepository.findById(RESTAURANT_ID)).thenReturn(Optional.of(restaurant));
+    }
+
+    private void givenDishOfOwnedRestaurantExists() {
+        givenDishExists();
+        givenRestaurantExists();
     }
 
     private void assertSavedDishIs(Dish expectedDish) {
@@ -66,19 +87,19 @@ class UpdateDishUseCaseTest {
     @Test
     void shouldReturnDishSavedByRepository() {
         Dish savedDish = storedDish();
-        givenDishExists();
+        givenDishOfOwnedRestaurantExists();
         when(dishRepository.save(any(Dish.class))).thenReturn(savedDish);
 
-        Dish result = updateDishUseCase.updateDish(DISH_ID, new DishUpdate(NEW_PRICE, NEW_DESCRIPTION));
+        Dish result = updateDishUseCase.updateDish(DISH_ID, new DishUpdate(NEW_PRICE, NEW_DESCRIPTION), OWNER_ID);
 
         assertThat(result).isSameAs(savedDish);
     }
 
     @Test
     void shouldChangeOnlyPriceAndDescription() {
-        givenDishExists();
+        givenDishOfOwnedRestaurantExists();
 
-        updateDishUseCase.updateDish(DISH_ID, new DishUpdate(NEW_PRICE, NEW_DESCRIPTION));
+        updateDishUseCase.updateDish(DISH_ID, new DishUpdate(NEW_PRICE, NEW_DESCRIPTION), OWNER_ID);
 
         assertSavedDishIs(storedDish().toBuilder()
                 .price(NEW_PRICE)
@@ -88,9 +109,9 @@ class UpdateDishUseCaseTest {
 
     @Test
     void shouldKeepDescriptionWhenOnlyPriceIsSent() {
-        givenDishExists();
+        givenDishOfOwnedRestaurantExists();
 
-        updateDishUseCase.updateDish(DISH_ID, new DishUpdate(NEW_PRICE, null));
+        updateDishUseCase.updateDish(DISH_ID, new DishUpdate(NEW_PRICE, null), OWNER_ID);
 
         assertSavedDishIs(storedDish().toBuilder()
                 .price(NEW_PRICE)
@@ -99,9 +120,9 @@ class UpdateDishUseCaseTest {
 
     @Test
     void shouldKeepPriceWhenOnlyDescriptionIsSent() {
-        givenDishExists();
+        givenDishOfOwnedRestaurantExists();
 
-        updateDishUseCase.updateDish(DISH_ID, new DishUpdate(null, NEW_DESCRIPTION));
+        updateDishUseCase.updateDish(DISH_ID, new DishUpdate(null, NEW_DESCRIPTION), OWNER_ID);
 
         assertSavedDishIs(storedDish().toBuilder()
                 .description(NEW_DESCRIPTION)
@@ -112,11 +133,11 @@ class UpdateDishUseCaseTest {
     void shouldThrowAndTouchNoDependencyWhenUpdateIsInvalid() {
         DishUpdate updateWithoutFields = new DishUpdate(null, null);
 
-        assertThatThrownBy(() -> updateDishUseCase.updateDish(DISH_ID, updateWithoutFields))
+        assertThatThrownBy(() -> updateDishUseCase.updateDish(DISH_ID, updateWithoutFields, OWNER_ID))
                 .isInstanceOf(DomainValidationException.class)
                 .hasMessage("At least one field must be sent to update");
 
-        verifyNoInteractions(dishRepository);
+        verifyNoInteractions(dishRepository, restaurantRepository);
     }
 
     @Test
@@ -124,9 +145,35 @@ class UpdateDishUseCaseTest {
         DishUpdate dishUpdate = new DishUpdate(NEW_PRICE, NEW_DESCRIPTION);
         when(dishRepository.findById(DISH_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> updateDishUseCase.updateDish(DISH_ID, dishUpdate))
+        assertThatThrownBy(() -> updateDishUseCase.updateDish(DISH_ID, dishUpdate, OWNER_ID))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Dish 10 does not exist");
+
+        verify(dishRepository, never()).save(any(Dish.class));
+        verifyNoInteractions(restaurantRepository);
+    }
+
+    @Test
+    void shouldThrowNotFoundAndNotSaveWhenRestaurantOfTheDishDoesNotExist() {
+        DishUpdate dishUpdate = new DishUpdate(NEW_PRICE, NEW_DESCRIPTION);
+        givenDishExists();
+        when(restaurantRepository.findById(RESTAURANT_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> updateDishUseCase.updateDish(DISH_ID, dishUpdate, OWNER_ID))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("Restaurant 1 does not exist");
+
+        verify(dishRepository, never()).save(any(Dish.class));
+    }
+
+    @Test
+    void shouldThrowForbiddenAndNotSaveWhenUserIsNotTheRestaurantOwner() {
+        DishUpdate dishUpdate = new DishUpdate(NEW_PRICE, NEW_DESCRIPTION);
+        givenDishOfOwnedRestaurantExists();
+
+        assertThatThrownBy(() -> updateDishUseCase.updateDish(DISH_ID, dishUpdate, 5L))
+                .isInstanceOf(ForbiddenOperationException.class)
+                .hasMessage("User 5 is not the owner of restaurant 1");
 
         verify(dishRepository, never()).save(any(Dish.class));
     }

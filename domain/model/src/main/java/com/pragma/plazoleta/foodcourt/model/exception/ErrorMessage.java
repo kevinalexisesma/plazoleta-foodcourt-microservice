@@ -12,6 +12,7 @@ public enum ErrorMessage {
     NO_FIELDS_TO_UPDATE("At least one field must be sent to update"),
     OWNER_NOT_FOUND("User %s does not exist"),
     USER_IS_NOT_OWNER("User %s does not have the owner role"),
+    USER_IS_NOT_RESTAURANT_OWNER("User %s is not the owner of restaurant %s"),
     RESTAURANT_NOT_FOUND("Restaurant %s does not exist"),
     CATEGORY_NOT_FOUND("Category %s does not exist"),
     DISH_NOT_FOUND("Dish %s does not exist"),

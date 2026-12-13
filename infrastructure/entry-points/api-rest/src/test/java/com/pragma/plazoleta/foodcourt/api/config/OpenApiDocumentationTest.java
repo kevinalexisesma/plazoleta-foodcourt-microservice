@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.api.config;
 
 import com.pragma.plazoleta.foodcourt.api.error.GlobalErrorHandler;
+import com.pragma.plazoleta.foodcourt.api.error.SecurityErrorHandler;
 import com.pragma.plazoleta.foodcourt.api.handler.RestaurantHandler;
 import com.pragma.plazoleta.foodcourt.api.router.RestaurantRouterRest;
 import com.pragma.plazoleta.foodcourt.usecase.createrestaurant.CreateRestaurantUseCase;
@@ -15,7 +16,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.web.context.WebApplicationContext;
 
-@SpringBootTest(classes = OpenApiDocumentationTest.DocumentationTestApplication.class)
+@SpringBootTest(
+        classes = OpenApiDocumentationTest.DocumentationTestApplication.class,
+        properties = "jwt.secret=documentation-test-secret-with-32-bytes"
+)
 class OpenApiDocumentationTest {
 
     private static final String CREATE_RESTAURANT_OPERATION = "$.paths['/api/v1/restaurants'].post";
@@ -43,13 +47,18 @@ class OpenApiDocumentationTest {
                 .jsonPath("$.info.title").isEqualTo("Plazoleta - Food court microservice")
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".operationId").isEqualTo("createRestaurant")
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['201']").exists()
+                .jsonPath(CREATE_RESTAURANT_OPERATION + ".security[0].bearerAuth").exists()
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['400']").exists()
+                .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['401']").exists()
+                .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['403']").exists()
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['409']").exists()
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['500']").exists()
                 .jsonPath(CREATE_RESTAURANT_OPERATION + ".responses['503']").exists()
                 .jsonPath("$.components.schemas.CreateRestaurantRequest.properties.ownerId").exists()
                 .jsonPath("$.components.schemas.CreateRestaurantRequest.properties.id").doesNotExist()
-                .jsonPath("$.components.schemas.RestaurantResponse.properties.id").exists();
+                .jsonPath("$.components.schemas.RestaurantResponse.properties.id").exists()
+                .jsonPath("$.components.securitySchemes.bearerAuth.scheme").isEqualTo("bearer")
+                .jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").isEqualTo("JWT");
     }
 
     @Test
@@ -62,7 +71,14 @@ class OpenApiDocumentationTest {
 
     @Configuration
     @EnableAutoConfiguration
-    @Import({RestaurantRouterRest.class, RestaurantHandler.class, GlobalErrorHandler.class, OpenApiConfig.class})
+    @Import({
+            RestaurantRouterRest.class,
+            RestaurantHandler.class,
+            GlobalErrorHandler.class,
+            SecurityErrorHandler.class,
+            SecurityConfig.class,
+            OpenApiConfig.class
+    })
     static class DocumentationTestApplication {
     }
 }

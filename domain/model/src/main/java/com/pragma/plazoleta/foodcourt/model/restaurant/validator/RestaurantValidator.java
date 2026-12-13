@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.model.restaurant.validator;
 
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
+import com.pragma.plazoleta.foodcourt.model.exception.ForbiddenOperationException;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.model.validation.RequiredFieldValidator;
 
@@ -27,6 +28,13 @@ public final class RestaurantValidator {
         validateNitFormat(restaurant.getNit());
         validatePhoneFormat(restaurant.getPhone());
         validateRestaurantNameFormat(restaurant.getName());
+    }
+
+    public static void validateOwnership(Restaurant restaurant, Long userId) {
+        if (!restaurant.getOwnerId().equals(userId)) {
+            throw new ForbiddenOperationException(
+                    ErrorMessage.USER_IS_NOT_RESTAURANT_OWNER.format(userId, restaurant.getId()));
+        }
     }
 
     private static void validateNitFormat(String nit) {
