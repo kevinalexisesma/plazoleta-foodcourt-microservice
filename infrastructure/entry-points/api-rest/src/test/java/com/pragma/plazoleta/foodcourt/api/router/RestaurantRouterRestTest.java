@@ -8,6 +8,7 @@ import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.exception.ExternalServiceException;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.usecase.createrestaurant.CreateRestaurantUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.getrestaurantbyid.GetRestaurantByIdUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -66,6 +67,9 @@ class RestaurantRouterRestTest {
     @Mock
     private CreateRestaurantUseCase createRestaurantUseCase;
 
+    @Mock
+    private GetRestaurantByIdUseCase getRestaurantByIdUseCase;
+
     @Captor
     private ArgumentCaptor<Restaurant> restaurantCaptor;
 
@@ -73,7 +77,7 @@ class RestaurantRouterRestTest {
 
     @BeforeEach
     void setUp() {
-        RestaurantHandler restaurantHandler = new RestaurantHandler(createRestaurantUseCase);
+        RestaurantHandler restaurantHandler = new RestaurantHandler(createRestaurantUseCase, getRestaurantByIdUseCase);
         RestaurantRouterRest restaurantRouterRest = new RestaurantRouterRest();
         mockMvc = MockMvcBuilders
                 .routerFunctions(restaurantRouterRest.restaurantRoutes(restaurantHandler, new GlobalErrorHandler()))

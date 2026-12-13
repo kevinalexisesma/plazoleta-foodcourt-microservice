@@ -6,6 +6,8 @@ import com.pragma.plazoleta.foodcourt.api.dto.RestaurantResponse;
 import com.pragma.plazoleta.foodcourt.api.error.GlobalErrorHandler;
 import com.pragma.plazoleta.foodcourt.api.handler.RestaurantHandler;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
@@ -26,8 +28,9 @@ import static org.springframework.web.servlet.function.RouterFunctions.route;
 @Configuration
 public class RestaurantRouterRest {
 
+    public static final String RESTAURANT_ID_VARIABLE = "id";
     public static final String RESTAURANTS_PATH = "/api/v1/restaurants";
-    public static final String RESTAURANT_BY_ID_PATH = RESTAURANTS_PATH + "/{id}";
+    public static final String RESTAURANT_BY_ID_PATH = RESTAURANTS_PATH + "/{" + RESTAURANT_ID_VARIABLE + "}";
 
     private static final String RESTAURANTS_TAG = "Restaurants";
 
@@ -108,12 +111,80 @@ public class RestaurantRouterRest {
                                     )
                             }
                     )
+            ),
+            @RouterOperation(
+                    path = RESTAURANT_BY_ID_PATH,
+                    method = RequestMethod.GET,
+                    operation = @Operation(
+                            operationId = "getRestaurantById",
+                            summary = "Get a restaurant by its id",
+                            tags = RESTAURANTS_TAG,
+                            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
+                            parameters = @Parameter(
+                                    name = RESTAURANT_ID_VARIABLE,
+                                    in = ParameterIn.PATH,
+                                    required = true,
+                                    description = "Restaurant id",
+                                    schema = @Schema(type = "integer", format = "int64")
+                            ),
+                            responses = {
+                                    @ApiResponse(
+                                            responseCode = "200",
+                                            description = "Restaurant found",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                                    schema = @Schema(implementation = RestaurantResponse.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "400",
+                                            description = "Restaurant id is not a number",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "401",
+                                            description = "Missing, invalid or expired access token",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "403",
+                                            description = "The caller is not a restaurant owner",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "404",
+                                            description = "Restaurant not found",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "500",
+                                            description = "Unexpected error",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    )
+                            }
+                    )
             )
     })
     public RouterFunction<ServerResponse> restaurantRoutes(RestaurantHandler restaurantHandler,
                                                            GlobalErrorHandler globalErrorHandler) {
         return route()
                 .POST(RESTAURANTS_PATH, restaurantHandler::createRestaurant)
+                .GET(RESTAURANT_BY_ID_PATH, restaurantHandler::getRestaurantById)
                 .onError(Exception.class, globalErrorHandler::handle)
                 .build();
     }

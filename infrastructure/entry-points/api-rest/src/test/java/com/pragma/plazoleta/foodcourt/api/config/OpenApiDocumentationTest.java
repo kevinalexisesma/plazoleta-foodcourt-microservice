@@ -5,6 +5,7 @@ import com.pragma.plazoleta.foodcourt.api.error.SecurityErrorHandler;
 import com.pragma.plazoleta.foodcourt.api.handler.RestaurantHandler;
 import com.pragma.plazoleta.foodcourt.api.router.RestaurantRouterRest;
 import com.pragma.plazoleta.foodcourt.usecase.createrestaurant.CreateRestaurantUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.getrestaurantbyid.GetRestaurantByIdUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +27,9 @@ class OpenApiDocumentationTest {
 
     @MockitoBean
     private CreateRestaurantUseCase createRestaurantUseCase;
+
+    @MockitoBean
+    private GetRestaurantByIdUseCase getRestaurantByIdUseCase;
 
     @Autowired
     private WebApplicationContext context;
