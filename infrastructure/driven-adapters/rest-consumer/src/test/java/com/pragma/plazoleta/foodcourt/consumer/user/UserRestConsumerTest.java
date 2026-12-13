@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class UserRestConsumerTest {
 
     private static final Long USER_ID = 5L;
+    private static final String USERS_PATH = "/api/v1/users";
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(2);
     private static final String USER_JSON = """
             {
@@ -61,7 +62,7 @@ class UserRestConsumerTest {
     void setUp() throws IOException {
         usersServer = new MockWebServer();
         usersServer.start();
-        userRestConsumer = new UserRestConsumer(restClientFor(usersServer.url("/").toString()));
+        userRestConsumer = new UserRestConsumer(restClientFor(usersServer.url("/").toString()), USERS_PATH);
     }
 
     @AfterEach
@@ -139,7 +140,7 @@ class UserRestConsumerTest {
     @Test
     void shouldThrowExternalServiceWhenUsersServiceTakesLongerThanReadTimeout() {
         UserRestConsumer consumerWithReadTimeout = new UserRestConsumer(
-                restClientWithReadTimeoutFor(usersServer.url("/").toString()));
+                restClientWithReadTimeoutFor(usersServer.url("/").toString()), USERS_PATH);
         usersServer.enqueue(new MockResponse.Builder()
                 .code(200)
                 .setHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
@@ -156,7 +157,7 @@ class UserRestConsumerTest {
     void shouldThrowExternalServiceWhenUsersServiceIsDown() {
         String stoppedServerUrl = usersServer.url("/").toString();
         usersServer.close();
-        UserRestConsumer consumerOfStoppedServer = new UserRestConsumer(restClientFor(stoppedServerUrl));
+        UserRestConsumer consumerOfStoppedServer = new UserRestConsumer(restClientFor(stoppedServerUrl), USERS_PATH);
 
         assertThatThrownBy(() -> consumerOfStoppedServer.findById(USER_ID))
                 .isInstanceOf(ExternalServiceException.class)

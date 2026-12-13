@@ -5,6 +5,7 @@ import com.pragma.plazoleta.foodcourt.api.mapper.RestaurantRestMapper;
 import com.pragma.plazoleta.foodcourt.api.router.RestaurantRouterRest;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.usecase.createrestaurant.CreateRestaurantUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.getrestaurantbyid.GetRestaurantByIdUseCase;
 import jakarta.servlet.ServletException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -19,7 +20,10 @@ import java.net.URI;
 @RequiredArgsConstructor
 public class RestaurantHandler {
 
+    static final String INVALID_RESTAURANT_ID_MESSAGE = "The restaurant id must be a number";
+
     private final CreateRestaurantUseCase createRestaurantUseCase;
+    private final GetRestaurantByIdUseCase getRestaurantByIdUseCase;
 
     public ServerResponse createRestaurant(ServerRequest request) throws ServletException, IOException {
         CreateRestaurantRequest createRestaurantRequest = RequestBodyReader.readBody(
@@ -29,6 +33,15 @@ public class RestaurantHandler {
 
         return ServerResponse.created(restaurantLocation(savedRestaurant.getId()))
                 .body(RestaurantRestMapper.toResponse(savedRestaurant));
+    }
+
+    public ServerResponse getRestaurantById(ServerRequest request) {
+        Long restaurantId = PathVariableReader.readId(
+                request, RestaurantRouterRest.RESTAURANT_ID_VARIABLE, INVALID_RESTAURANT_ID_MESSAGE);
+        Restaurant restaurant = getRestaurantByIdUseCase.getRestaurantById(restaurantId);
+
+        return ServerResponse.ok()
+                .body(RestaurantRestMapper.toResponse(restaurant));
     }
 
     private static URI restaurantLocation(Long restaurantId) {

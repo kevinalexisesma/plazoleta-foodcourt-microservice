@@ -45,6 +45,8 @@ public class SecurityConfig {
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .requestMatchers(HttpMethod.POST, RestaurantRouterRest.RESTAURANTS_PATH)
                         .hasAuthority(Role.ADMIN.name())
+                        .requestMatchers(HttpMethod.GET, RestaurantRouterRest.RESTAURANT_BY_ID_PATH)
+                        .hasAuthority(Role.OWNER.name())
                         .requestMatchers(HttpMethod.POST, DishRouterRest.RESTAURANT_DISHES_PATH)
                         .hasAuthority(Role.OWNER.name())
                         .requestMatchers(HttpMethod.PATCH, DishRouterRest.DISH_BY_ID_PATH)

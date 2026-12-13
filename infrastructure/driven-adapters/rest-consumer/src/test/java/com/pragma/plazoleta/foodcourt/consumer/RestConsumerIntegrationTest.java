@@ -19,7 +19,7 @@ import java.io.IOException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "spring.http.clients.read-timeout=30s")
+@SpringBootTest(properties = {"spring.http.clients.read-timeout=30s", "adapter.users.users-path=/api/v1/users"})
 class RestConsumerIntegrationTest {
 
     private static final MockWebServer USERS_SERVER = new MockWebServer();

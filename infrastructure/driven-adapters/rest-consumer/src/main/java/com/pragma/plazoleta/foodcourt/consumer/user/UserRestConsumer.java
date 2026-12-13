@@ -5,7 +5,7 @@ import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.exception.ExternalServiceException;
 import com.pragma.plazoleta.foodcourt.model.user.User;
 import com.pragma.plazoleta.foodcourt.model.user.gateways.UserGateway;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -15,18 +15,23 @@ import org.springframework.web.client.RestClientException;
 import java.util.Optional;
 
 @Component
-@RequiredArgsConstructor
 public class UserRestConsumer implements UserGateway {
 
-    private static final String USER_BY_ID_PATH = "/api/v1/users/{id}";
+    private static final String ID_PATH = "/{id}";
 
     private final RestClient userRestClient;
+    private final String usersPath;
+
+    public UserRestConsumer(RestClient userRestClient, @Value("${adapter.users.users-path}") String usersPath) {
+        this.userRestClient = userRestClient;
+        this.usersPath = usersPath;
+    }
 
     @Override
     public Optional<User> findById(Long id) {
         try {
             UserResponse userResponse = userRestClient.get()
-                    .uri(USER_BY_ID_PATH, id)
+                    .uri(usersPath + ID_PATH, id)
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
                     .body(UserResponse.class);

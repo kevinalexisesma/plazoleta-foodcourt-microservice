@@ -21,7 +21,6 @@ import java.net.URI;
 @RequiredArgsConstructor
 public class DishHandler {
 
-    private static final String INVALID_RESTAURANT_ID_MESSAGE = "The restaurant id must be a number";
     private static final String INVALID_DISH_ID_MESSAGE = "The dish id must be a number";
 
     private final CreateDishUseCase createDishUseCase;
@@ -30,7 +29,7 @@ public class DishHandler {
     public ServerResponse createDish(ServerRequest request) throws ServletException, IOException {
         Long userId = AuthenticatedUserReader.readUserId(request);
         Long restaurantId = PathVariableReader.readId(
-                request, DishRouterRest.RESTAURANT_ID_VARIABLE, INVALID_RESTAURANT_ID_MESSAGE);
+                request, DishRouterRest.RESTAURANT_ID_VARIABLE, RestaurantHandler.INVALID_RESTAURANT_ID_MESSAGE);
         CreateDishRequest createDishRequest = RequestBodyReader.readBody(request, CreateDishRequest.class);
         Dish savedDish = createDishUseCase.createDish(
                 DishRestMapper.toDomain(restaurantId, createDishRequest), userId);
