@@ -1,10 +1,12 @@
 package com.pragma.plazoleta.foodcourt.api.dto;
 
+import jakarta.validation.constraints.Size;
+
 public record CreateDishRequest(
-        String name,
+        @Size(max = FieldLength.NAME) String name,
         Integer price,
-        String description,
-        String imageUrl,
+        @Size(max = FieldLength.DESCRIPTION) String description,
+        @Size(max = FieldLength.URL) String imageUrl,
         Long categoryId
 ) {
 }

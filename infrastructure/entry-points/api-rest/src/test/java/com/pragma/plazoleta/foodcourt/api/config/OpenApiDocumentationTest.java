@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.api.config;
 
 import com.pragma.plazoleta.foodcourt.api.error.GlobalErrorHandler;
 import com.pragma.plazoleta.foodcourt.api.error.SecurityErrorHandler;
+import com.pragma.plazoleta.foodcourt.api.handler.RequestBodyReader;
 import com.pragma.plazoleta.foodcourt.api.handler.RestaurantHandler;
 import com.pragma.plazoleta.foodcourt.api.router.RestaurantRouterRest;
 import com.pragma.plazoleta.foodcourt.usecase.createrestaurant.CreateRestaurantUseCase;
@@ -78,6 +79,7 @@ class OpenApiDocumentationTest {
     @Import({
             RestaurantRouterRest.class,
             RestaurantHandler.class,
+            RequestBodyReader.class,
             GlobalErrorHandler.class,
             SecurityErrorHandler.class,
             SecurityConfig.class,

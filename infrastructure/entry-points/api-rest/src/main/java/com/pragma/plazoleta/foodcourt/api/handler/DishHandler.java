@@ -27,12 +27,13 @@ public class DishHandler {
     private final CreateDishUseCase createDishUseCase;
     private final UpdateDishUseCase updateDishUseCase;
     private final ChangeDishStatusUseCase changeDishStatusUseCase;
+    private final RequestBodyReader requestBodyReader;
 
     public ServerResponse createDish(ServerRequest request) throws ServletException, IOException {
         Long userId = AuthenticatedUserReader.readUserId(request);
         Long restaurantId = PathVariableReader.readId(
                 request, DishRouterRest.RESTAURANT_ID_VARIABLE, ApiErrorMessage.INVALID_RESTAURANT_ID);
-        CreateDishRequest createDishRequest = RequestBodyReader.readBody(request, CreateDishRequest.class);
+        CreateDishRequest createDishRequest = requestBodyReader.readBody(request, CreateDishRequest.class);
         Dish savedDish = createDishUseCase.createDish(
                 DishRestMapper.toDomain(restaurantId, createDishRequest), userId);
 
@@ -44,7 +45,7 @@ public class DishHandler {
         Long userId = AuthenticatedUserReader.readUserId(request);
         Long dishId = PathVariableReader.readId(
                 request, DishRouterRest.DISH_ID_VARIABLE, ApiErrorMessage.INVALID_DISH_ID);
-        UpdateDishRequest updateDishRequest = RequestBodyReader.readBody(request, UpdateDishRequest.class);
+        UpdateDishRequest updateDishRequest = requestBodyReader.readBody(request, UpdateDishRequest.class);
         Dish updatedDish = updateDishUseCase.updateDish(dishId, DishRestMapper.toDomain(updateDishRequest), userId);
 
         return ServerResponse.ok()
@@ -55,7 +56,7 @@ public class DishHandler {
         Long userId = AuthenticatedUserReader.readUserId(request);
         Long dishId = PathVariableReader.readId(
                 request, DishRouterRest.DISH_ID_VARIABLE, ApiErrorMessage.INVALID_DISH_ID);
-        ChangeDishStatusRequest changeDishStatusRequest = RequestBodyReader.readBody(
+        ChangeDishStatusRequest changeDishStatusRequest = requestBodyReader.readBody(
                 request, ChangeDishStatusRequest.class);
         Dish updatedDish = changeDishStatusUseCase.changeDishStatus(dishId, changeDishStatusRequest.active(), userId);
 

@@ -23,9 +23,10 @@ public class RestaurantHandler {
 
     private final CreateRestaurantUseCase createRestaurantUseCase;
     private final GetRestaurantByIdUseCase getRestaurantByIdUseCase;
+    private final RequestBodyReader requestBodyReader;
 
     public ServerResponse createRestaurant(ServerRequest request) throws ServletException, IOException {
-        CreateRestaurantRequest createRestaurantRequest = RequestBodyReader.readBody(
+        CreateRestaurantRequest createRestaurantRequest = requestBodyReader.readBody(
                 request, CreateRestaurantRequest.class);
         Restaurant savedRestaurant = createRestaurantUseCase.createRestaurant(
                 RestaurantRestMapper.toDomain(createRestaurantRequest));
