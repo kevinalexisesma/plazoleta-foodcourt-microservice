@@ -11,6 +11,7 @@ public enum ApiErrorMessage {
     MISSING_BODY("Request body is missing"),
     INVALID_RESTAURANT_ID("The restaurant id must be a number"),
     INVALID_DISH_ID("The dish id must be a number"),
+    INVALID_PAGE_PARAMETER("The %s must be an integer between %s and %s"),
     MISSING_USER("The request has no authenticated user"),
     AUTHENTICATION_REQUIRED("A valid access token is required"),
     ACCESS_DENIED("Your role is not allowed to perform this action"),
