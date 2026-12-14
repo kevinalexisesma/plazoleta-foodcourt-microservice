@@ -3,7 +3,12 @@ package com.pragma.plazoleta.foodcourt.jpa.dish;
 import com.pragma.plazoleta.foodcourt.jpa.mapper.DishDataMapper;
 import com.pragma.plazoleta.foodcourt.model.dish.Dish;
 import com.pragma.plazoleta.foodcourt.model.dish.gateways.DishRepository;
+import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
+import com.pragma.plazoleta.foodcourt.model.pagination.PageResult;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
@@ -11,6 +16,8 @@ import java.util.Optional;
 @Repository
 @RequiredArgsConstructor
 public class DishRepositoryAdapter implements DishRepository {
+
+    private static final Sort ALPHABETICAL_ORDER = Sort.by("name", "id");
 
     private final DishDataRepository dishDataRepository;
 
@@ -24,5 +31,14 @@ public class DishRepositoryAdapter implements DishRepository {
     public Optional<Dish> findById(Long id) {
         return dishDataRepository.findById(id)
                 .map(DishDataMapper::toDomain);
+    }
+
+    @Override
+    public PageResult<Dish> findActiveByRestaurantId(Long restaurantId, Long categoryId, PageQuery pageQuery) {
+        PageRequest pageRequest = PageRequest.of(pageQuery.page(), pageQuery.size(), ALPHABETICAL_ORDER);
+        Page<Dish> dishes = dishDataRepository.findActiveByRestaurantId(restaurantId, categoryId, pageRequest)
+                .map(DishDataMapper::toDomain);
+
+        return new PageResult<>(dishes.getContent(), dishes.getTotalElements(), dishes.getTotalPages());
     }
 }
