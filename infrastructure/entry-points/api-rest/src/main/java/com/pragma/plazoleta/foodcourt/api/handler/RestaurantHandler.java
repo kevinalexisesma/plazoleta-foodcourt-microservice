@@ -4,9 +4,12 @@ import com.pragma.plazoleta.foodcourt.api.dto.CreateRestaurantRequest;
 import com.pragma.plazoleta.foodcourt.api.error.ApiErrorMessage;
 import com.pragma.plazoleta.foodcourt.api.mapper.RestaurantRestMapper;
 import com.pragma.plazoleta.foodcourt.api.router.RestaurantRouterRest;
+import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
+import com.pragma.plazoleta.foodcourt.model.pagination.PageResult;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.usecase.createrestaurant.CreateRestaurantUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.getrestaurantbyid.GetRestaurantByIdUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.listrestaurants.ListRestaurantsUseCase;
 import jakarta.servlet.ServletException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -23,6 +26,7 @@ public class RestaurantHandler {
 
     private final CreateRestaurantUseCase createRestaurantUseCase;
     private final GetRestaurantByIdUseCase getRestaurantByIdUseCase;
+    private final ListRestaurantsUseCase listRestaurantsUseCase;
     private final RequestBodyReader requestBodyReader;
 
     public ServerResponse createRestaurant(ServerRequest request) throws ServletException, IOException {
@@ -42,6 +46,14 @@ public class RestaurantHandler {
 
         return ServerResponse.ok()
                 .body(RestaurantRestMapper.toResponse(restaurant));
+    }
+
+    public ServerResponse listRestaurants(ServerRequest request) {
+        PageQuery pageQuery = PageQueryReader.readPageQuery(request);
+        PageResult<Restaurant> restaurants = listRestaurantsUseCase.listRestaurants(pageQuery);
+
+        return ServerResponse.ok()
+                .body(RestaurantRestMapper.toPageResponse(restaurants, pageQuery));
     }
 
     private static URI restaurantLocation(Long restaurantId) {
