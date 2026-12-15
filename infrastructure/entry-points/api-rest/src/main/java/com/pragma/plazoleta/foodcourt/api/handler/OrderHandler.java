@@ -5,21 +5,33 @@ import com.pragma.plazoleta.foodcourt.api.error.ApiErrorMessage;
 import com.pragma.plazoleta.foodcourt.api.mapper.OrderRestMapper;
 import com.pragma.plazoleta.foodcourt.api.router.OrderRouterRest;
 import com.pragma.plazoleta.foodcourt.model.order.Order;
+import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
+import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
+import com.pragma.plazoleta.foodcourt.model.pagination.PageResult;
 import com.pragma.plazoleta.foodcourt.usecase.createorder.CreateOrderUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.listorders.ListOrdersUseCase;
 import jakarta.servlet.ServletException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.function.ServerRequest;
 import org.springframework.web.servlet.function.ServerResponse;
 
 import java.io.IOException;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
 public class OrderHandler {
 
+    private static final String STATUS_VALUES = Arrays.stream(OrderStatus.values())
+            .map(OrderStatus::name)
+            .collect(Collectors.joining(", "));
+
     private final CreateOrderUseCase createOrderUseCase;
+    private final ListOrdersUseCase listOrdersUseCase;
     private final RequestBodyReader requestBodyReader;
 
     public ServerResponse createOrder(ServerRequest request) throws ServletException, IOException {
@@ -32,5 +44,26 @@ public class OrderHandler {
 
         return ServerResponse.status(HttpStatus.CREATED)
                 .body(OrderRestMapper.toResponse(savedOrder));
+    }
+
+    public ServerResponse listOrders(ServerRequest request) {
+        Long restaurantId = AuthenticatedUserReader.readRestaurantId(request);
+        OrderStatus status = readStatus(request);
+        PageQuery pageQuery = PageQueryReader.readPageQuery(request);
+        PageResult<Order> orders = listOrdersUseCase.listOrders(restaurantId, status, pageQuery);
+
+        return ServerResponse.ok()
+                .body(OrderRestMapper.toPageResponse(orders, pageQuery));
+    }
+
+    private static OrderStatus readStatus(ServerRequest request) {
+        try {
+            return request.param(OrderRouterRest.STATUS_PARAMETER)
+                    .map(OrderStatus::valueOf)
+                    .orElse(null);
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    ApiErrorMessage.INVALID_ORDER_STATUS.getMessage().formatted(STATUS_VALUES), exception);
+        }
     }
 }
