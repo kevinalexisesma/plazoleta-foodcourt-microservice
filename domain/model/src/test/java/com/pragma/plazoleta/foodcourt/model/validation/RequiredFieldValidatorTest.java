@@ -6,6 +6,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -25,6 +27,20 @@ class RequiredFieldValidatorTest {
     @Test
     void shouldNotThrowWhenTextHasContent() {
         assertThatCode(() -> RequiredFieldValidator.validateRequired("name", "Hamburguesa"))
+                .doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    void shouldThrowWhenCollectionIsMissing(List<Long> value) {
+        assertThatThrownBy(() -> RequiredFieldValidator.validateRequired("dishes", value))
+                .isInstanceOf(DomainValidationException.class)
+                .hasMessage("dishes is required");
+    }
+
+    @Test
+    void shouldNotThrowWhenCollectionHasElements() {
+        assertThatCode(() -> RequiredFieldValidator.validateRequired("dishes", List.of(1L)))
                 .doesNotThrowAnyException();
     }
 
