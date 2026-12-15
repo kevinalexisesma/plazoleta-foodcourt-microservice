@@ -13,4 +13,5 @@ public class User {
 
     private Long id;
     private Role role;
+    private String cellPhone;
 }

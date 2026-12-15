@@ -1,10 +1,12 @@
 package com.pragma.plazoleta.foodcourt.consumer.user;
 
+import com.pragma.plazoleta.foodcourt.consumer.config.RestConsumerConfig;
 import com.pragma.plazoleta.foodcourt.consumer.mapper.UserResponseMapper;
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.exception.ExternalServiceException;
 import com.pragma.plazoleta.foodcourt.model.user.User;
 import com.pragma.plazoleta.foodcourt.model.user.gateways.UserGateway;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -22,7 +24,8 @@ public class UserRestConsumer implements UserGateway {
     private final RestClient userRestClient;
     private final String usersPath;
 
-    public UserRestConsumer(RestClient userRestClient, @Value("${adapter.users.users-path}") String usersPath) {
+    public UserRestConsumer(@Qualifier(RestConsumerConfig.USER_REST_CLIENT) RestClient userRestClient,
+                            @Value("${adapter.users.users-path}") String usersPath) {
         this.userRestClient = userRestClient;
         this.usersPath = usersPath;
     }

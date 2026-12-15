@@ -34,6 +34,9 @@ adapter:
   users:
     url: "${USERS_API_URL:http://localhost:8081}"
     users-path: "${USERS_PATH:/api/v1/users}"
+  messaging:
+    url: "${MESSAGING_API_URL:http://localhost:8083}"
+    sms-path: "${MESSAGING_SMS_PATH:/api/v1/sms}"
 springdoc:
   api-docs:
     enabled: "${API_DOCS_ENABLED:true}"

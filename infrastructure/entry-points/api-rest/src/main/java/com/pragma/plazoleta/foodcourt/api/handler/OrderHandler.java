@@ -11,6 +11,7 @@ import com.pragma.plazoleta.foodcourt.model.pagination.PageResult;
 import com.pragma.plazoleta.foodcourt.usecase.assignorder.AssignOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.createorder.CreateOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.listorders.ListOrdersUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.markorderready.MarkOrderReadyUseCase;
 import jakarta.servlet.ServletException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,7 @@ public class OrderHandler {
     private final CreateOrderUseCase createOrderUseCase;
     private final ListOrdersUseCase listOrdersUseCase;
     private final AssignOrderUseCase assignOrderUseCase;
+    private final MarkOrderReadyUseCase markOrderReadyUseCase;
     private final RequestBodyReader requestBodyReader;
 
     public ServerResponse createOrder(ServerRequest request) throws ServletException, IOException {
@@ -64,6 +66,16 @@ public class OrderHandler {
 
         return ServerResponse.ok()
                 .body(OrderRestMapper.toResponse(assignedOrder));
+    }
+
+    public ServerResponse markOrderReady(ServerRequest request) {
+        Long employeeId = AuthenticatedUserReader.readUserId(request);
+        Long orderId = PathVariableReader.readId(
+                request, OrderRouterRest.ORDER_ID_VARIABLE, ApiErrorMessage.INVALID_ORDER_ID);
+        Order readyOrder = markOrderReadyUseCase.markOrderReady(orderId, employeeId);
+
+        return ServerResponse.ok()
+                .body(OrderRestMapper.toResponse(readyOrder));
     }
 
     private static OrderStatus readStatus(ServerRequest request) {

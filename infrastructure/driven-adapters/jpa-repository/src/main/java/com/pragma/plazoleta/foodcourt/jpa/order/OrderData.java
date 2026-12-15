@@ -47,6 +47,9 @@ public class OrderData {
     @Column(name = "estado", nullable = false, length = 20)
     private OrderStatus status;
 
+    @Column(name = "pin", length = 6)
+    private String pin;
+
     @Column(name = "fecha", nullable = false)
     private Instant createdAt;
 

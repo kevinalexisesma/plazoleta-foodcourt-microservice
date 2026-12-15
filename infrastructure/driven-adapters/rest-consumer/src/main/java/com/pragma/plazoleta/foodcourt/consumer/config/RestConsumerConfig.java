@@ -8,16 +8,31 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class RestConsumerConfig {
 
-    private final String usersUrl;
+    public static final String USER_REST_CLIENT = "userRestClient";
+    public static final String MESSAGING_REST_CLIENT = "messagingRestClient";
 
-    public RestConsumerConfig(@Value("${adapter.users.url}") String usersUrl) {
+    private final String usersUrl;
+    private final String messagingUrl;
+
+    public RestConsumerConfig(@Value("${adapter.users.url}") String usersUrl,
+                              @Value("${adapter.messaging.url}") String messagingUrl) {
         this.usersUrl = usersUrl;
+        this.messagingUrl = messagingUrl;
     }
 
-    @Bean
+    @Bean(USER_REST_CLIENT)
     public RestClient userRestClient(RestClient.Builder builder) {
+        return restClientFor(builder, usersUrl);
+    }
+
+    @Bean(MESSAGING_REST_CLIENT)
+    public RestClient messagingRestClient(RestClient.Builder builder) {
+        return restClientFor(builder, messagingUrl);
+    }
+
+    private static RestClient restClientFor(RestClient.Builder builder, String baseUrl) {
         return builder
-                .baseUrl(usersUrl)
+                .baseUrl(baseUrl)
                 .requestInterceptor(new BearerTokenForwardingInterceptor())
                 .build();
     }

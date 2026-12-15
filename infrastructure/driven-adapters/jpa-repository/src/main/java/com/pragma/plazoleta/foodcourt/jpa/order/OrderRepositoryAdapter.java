@@ -54,7 +54,7 @@ public class OrderRepositoryAdapter implements OrderRepository {
     @Transactional
     public Optional<Order> updateIfStatus(Order order, OrderStatus expectedStatus) {
         int updatedOrders = orderDataRepository.updateIfStatus(
-                order.getId(), expectedStatus, order.getStatus(), order.getEmployeeId());
+                order.getId(), expectedStatus, order.getStatus(), order.getEmployeeId(), order.getPin());
         return updatedOrders == 1 ? Optional.of(order) : Optional.empty();
     }
 
