@@ -32,12 +32,11 @@ import static org.springframework.web.servlet.function.RouterFunctions.route;
 @Configuration
 public class DishRouterRest {
 
-    public static final String RESTAURANT_ID_VARIABLE = "restaurantId";
-    public static final String RESTAURANT_DISHES_PATH =
-            RestaurantRouterRest.RESTAURANTS_PATH + "/{" + RESTAURANT_ID_VARIABLE + "}/dishes";
+    public static final String DISHES_PATH = "/api/v1/dishes";
+    public static final String RESTAURANT_ID_PARAMETER = "restaurantId";
     public static final String CATEGORY_ID_PARAMETER = "categoryId";
     public static final String DISH_ID_VARIABLE = "id";
-    public static final String DISH_BY_ID_PATH = "/api/v1/dishes/{" + DISH_ID_VARIABLE + "}";
+    public static final String DISH_BY_ID_PATH = DISHES_PATH + "/{" + DISH_ID_VARIABLE + "}";
     public static final String DISH_STATUS_PATH = DISH_BY_ID_PATH + "/status";
 
     private static final String DISHES_TAG = "Dishes";
@@ -45,20 +44,13 @@ public class DishRouterRest {
     @Bean
     @RouterOperations({
             @RouterOperation(
-                    path = RESTAURANT_DISHES_PATH,
+                    path = DISHES_PATH,
                     method = RequestMethod.POST,
                     operation = @Operation(
                             operationId = "createDish",
                             summary = "Create a dish in an existing restaurant",
                             tags = DISHES_TAG,
                             security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
-                            parameters = @Parameter(
-                                    name = RESTAURANT_ID_VARIABLE,
-                                    in = ParameterIn.PATH,
-                                    required = true,
-                                    description = "Restaurant id",
-                                    schema = @Schema(type = "integer", format = "int64")
-                            ),
                             requestBody = @RequestBody(
                                     required = true,
                                     content = @Content(
@@ -77,8 +69,8 @@ public class DishRouterRest {
                                     ),
                                     @ApiResponse(
                                             responseCode = "400",
-                                            description = "Invalid dish data, category not found, "
-                                                    + "non-numeric restaurant id or malformed request body",
+                                            description = "Invalid dish data, category not found "
+                                                    + "or malformed request body",
                                             content = @Content(
                                                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                                                     schema = @Schema(implementation = ProblemDetail.class)
@@ -120,7 +112,7 @@ public class DishRouterRest {
                     )
             ),
             @RouterOperation(
-                    path = RESTAURANT_DISHES_PATH,
+                    path = DISHES_PATH,
                     method = RequestMethod.GET,
                     operation = @Operation(
                             operationId = "listDishes",
@@ -129,8 +121,8 @@ public class DishRouterRest {
                             security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
                             parameters = {
                                     @Parameter(
-                                            name = RESTAURANT_ID_VARIABLE,
-                                            in = ParameterIn.PATH,
+                                            name = RESTAURANT_ID_PARAMETER,
+                                            in = ParameterIn.QUERY,
                                             required = true,
                                             description = "Restaurant id",
                                             schema = @Schema(type = "integer", format = "int64")
@@ -177,8 +169,8 @@ public class DishRouterRest {
                                     ),
                                     @ApiResponse(
                                             responseCode = "400",
-                                            description = "Restaurant id, category id, page or size is not a number, "
-                                                    + "or page or size is out of range",
+                                            description = "Missing restaurant id, restaurant id, category id, page "
+                                                    + "or size is not a number, or page or size is out of range",
                                             content = @Content(
                                                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                                                     schema = @Schema(implementation = ProblemDetail.class)
@@ -327,7 +319,8 @@ public class DishRouterRest {
                                     ),
                                     @ApiResponse(
                                             responseCode = "400",
-                                            description = "Missing status, non-numeric dish id or malformed request body",
+                                            description = "Missing status, non-numeric dish id "
+                                                    + "or malformed request body",
                                             content = @Content(
                                                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                                                     schema = @Schema(implementation = ProblemDetail.class)
@@ -371,8 +364,8 @@ public class DishRouterRest {
     })
     public RouterFunction<ServerResponse> dishRoutes(DishHandler dishHandler, GlobalErrorHandler globalErrorHandler) {
         return route()
-                .POST(RESTAURANT_DISHES_PATH, dishHandler::createDish)
-                .GET(RESTAURANT_DISHES_PATH, dishHandler::listDishes)
+                .POST(DISHES_PATH, dishHandler::createDish)
+                .GET(DISHES_PATH, dishHandler::listDishes)
                 .PATCH(DISH_BY_ID_PATH, dishHandler::updateDish)
                 .PATCH(DISH_STATUS_PATH, dishHandler::changeDishStatus)
                 .onError(Exception.class, globalErrorHandler::handle)

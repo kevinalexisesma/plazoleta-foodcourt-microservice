@@ -15,9 +15,7 @@ import com.pragma.plazoleta.foodcourt.usecase.listdishes.ListDishesUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.updatedish.UpdateDishUseCase;
 import jakarta.servlet.ServletException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.function.ServerRequest;
 import org.springframework.web.servlet.function.ServerResponse;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -37,11 +35,8 @@ public class DishHandler {
 
     public ServerResponse createDish(ServerRequest request) throws ServletException, IOException {
         Long userId = AuthenticatedUserReader.readUserId(request);
-        Long restaurantId = PathVariableReader.readId(
-                request, DishRouterRest.RESTAURANT_ID_VARIABLE, ApiErrorMessage.INVALID_RESTAURANT_ID);
         CreateDishRequest createDishRequest = requestBodyReader.readBody(request, CreateDishRequest.class);
-        Dish savedDish = createDishUseCase.createDish(
-                DishRestMapper.toDomain(restaurantId, createDishRequest), userId);
+        Dish savedDish = createDishUseCase.createDish(DishRestMapper.toDomain(createDishRequest), userId);
 
         return ServerResponse.created(dishLocation(savedDish.getId()))
                 .body(DishRestMapper.toResponse(savedDish));
@@ -71,25 +66,15 @@ public class DishHandler {
     }
 
     public ServerResponse listDishes(ServerRequest request) {
-        Long restaurantId = PathVariableReader.readId(
-                request, DishRouterRest.RESTAURANT_ID_VARIABLE, ApiErrorMessage.INVALID_RESTAURANT_ID);
-        Long categoryId = readCategoryId(request);
+        Long restaurantId = QueryParamReader.readId(
+                request, DishRouterRest.RESTAURANT_ID_PARAMETER, ApiErrorMessage.INVALID_RESTAURANT_ID);
+        Long categoryId = QueryParamReader.readId(
+                request, DishRouterRest.CATEGORY_ID_PARAMETER, ApiErrorMessage.INVALID_CATEGORY_ID);
         PageQuery pageQuery = PageQueryReader.readPageQuery(request);
         PageResult<Dish> dishes = listDishesUseCase.listDishes(restaurantId, categoryId, pageQuery);
 
         return ServerResponse.ok()
                 .body(DishRestMapper.toPageResponse(dishes, pageQuery));
-    }
-
-    private static Long readCategoryId(ServerRequest request) {
-        try {
-            return request.param(DishRouterRest.CATEGORY_ID_PARAMETER)
-                    .map(Long::valueOf)
-                    .orElse(null);
-        } catch (NumberFormatException exception) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, ApiErrorMessage.INVALID_CATEGORY_ID.getMessage(), exception);
-        }
     }
 
     private static URI dishLocation(Long dishId) {

@@ -16,10 +16,10 @@ public final class OrderRestMapper {
 
     private OrderRestMapper() {}
 
-    public static Order toDomain(Long clientId, Long restaurantId, CreateOrderRequest request) {
+    public static Order toDomain(Long clientId, CreateOrderRequest request) {
         return Order.builder()
                 .clientId(clientId)
-                .restaurantId(restaurantId)
+                .restaurantId(request.restaurantId())
                 .dishes(Stream.ofNullable(request.dishes())
                         .flatMap(List::stream)
                         .map(dish -> new OrderDish(dish.dishId(), dish.quantity()))
