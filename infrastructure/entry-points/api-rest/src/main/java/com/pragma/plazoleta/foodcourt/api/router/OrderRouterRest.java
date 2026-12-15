@@ -31,9 +31,6 @@ import static org.springframework.web.servlet.function.RouterFunctions.route;
 @Configuration
 public class OrderRouterRest {
 
-    public static final String RESTAURANT_ID_VARIABLE = "restaurantId";
-    public static final String RESTAURANT_ORDERS_PATH =
-            RestaurantRouterRest.RESTAURANTS_PATH + "/{" + RESTAURANT_ID_VARIABLE + "}/orders";
     public static final String ORDERS_PATH = "/api/v1/orders";
     public static final String STATUS_PARAMETER = "status";
 
@@ -42,20 +39,13 @@ public class OrderRouterRest {
     @Bean
     @RouterOperations({
             @RouterOperation(
-                    path = RESTAURANT_ORDERS_PATH,
+                    path = ORDERS_PATH,
                     method = RequestMethod.POST,
                     operation = @Operation(
                             operationId = "createOrder",
                             summary = "Create an order with dishes of one restaurant",
                             tags = ORDERS_TAG,
                             security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
-                            parameters = @Parameter(
-                                    name = RESTAURANT_ID_VARIABLE,
-                                    in = ParameterIn.PATH,
-                                    required = true,
-                                    description = "Restaurant id",
-                                    schema = @Schema(type = "integer", format = "int64")
-                            ),
                             requestBody = @RequestBody(
                                     required = true,
                                     content = @Content(
@@ -74,8 +64,8 @@ public class OrderRouterRest {
                                     ),
                                     @ApiResponse(
                                             responseCode = "400",
-                                            description = "No dishes, invalid quantity, repeated or unavailable dish, "
-                                                    + "non-numeric restaurant id or malformed request body",
+                                            description = "Missing restaurant id, no dishes, invalid quantity, "
+                                                    + "repeated or unavailable dish or malformed request body",
                                             content = @Content(
                                                     mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                                                     schema = @Schema(implementation = ProblemDetail.class)
@@ -215,7 +205,7 @@ public class OrderRouterRest {
     public RouterFunction<ServerResponse> orderRoutes(OrderHandler orderHandler,
                                                       GlobalErrorHandler globalErrorHandler) {
         return route()
-                .POST(RESTAURANT_ORDERS_PATH, orderHandler::createOrder)
+                .POST(ORDERS_PATH, orderHandler::createOrder)
                 .GET(ORDERS_PATH, orderHandler::listOrders)
                 .onError(Exception.class, globalErrorHandler::handle)
                 .build();

@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.usecase.listdishes;
 
 import com.pragma.plazoleta.foodcourt.model.dish.Dish;
 import com.pragma.plazoleta.foodcourt.model.dish.gateways.DishRepository;
+import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
 import com.pragma.plazoleta.foodcourt.model.exception.NotFoundException;
 import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
@@ -58,6 +59,14 @@ class ListDishesUseCaseTest {
         PageResult<Dish> result = listDishesUseCase.listDishes(RESTAURANT_ID, null, PAGE_QUERY);
 
         assertThat(result).isEqualTo(storedPage);
+    }
+
+    @Test
+    void shouldRejectAMissingRestaurantId() {
+        assertThatThrownBy(() -> listDishesUseCase.listDishes(null, CATEGORY_ID, PAGE_QUERY))
+                .isInstanceOf(DomainValidationException.class)
+                .hasMessage(ErrorMessage.REQUIRED_FIELD.format("restaurantId"));
+        verifyNoInteractions(restaurantRepository, dishRepository);
     }
 
     @Test

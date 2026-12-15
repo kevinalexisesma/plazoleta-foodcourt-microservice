@@ -14,14 +14,14 @@ public final class DishRestMapper {
 
     private DishRestMapper() {}
 
-    public static Dish toDomain(Long restaurantId, CreateDishRequest request) {
+    public static Dish toDomain(CreateDishRequest request) {
         return Dish.builder()
                 .name(request.name())
                 .price(request.price())
                 .description(request.description())
                 .imageUrl(request.imageUrl())
                 .categoryId(request.categoryId())
-                .restaurantId(restaurantId)
+                .restaurantId(request.restaurantId())
                 .build();
     }
 

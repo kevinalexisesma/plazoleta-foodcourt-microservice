@@ -7,6 +7,7 @@ public record CreateDishRequest(
         Integer price,
         @Size(max = FieldLength.DESCRIPTION) String description,
         @Size(max = FieldLength.URL) String imageUrl,
-        Long categoryId
+        Long categoryId,
+        Long restaurantId
 ) {
 }

@@ -36,11 +36,8 @@ public class OrderHandler {
 
     public ServerResponse createOrder(ServerRequest request) throws ServletException, IOException {
         Long clientId = AuthenticatedUserReader.readUserId(request);
-        Long restaurantId = PathVariableReader.readId(
-                request, OrderRouterRest.RESTAURANT_ID_VARIABLE, ApiErrorMessage.INVALID_RESTAURANT_ID);
         CreateOrderRequest createOrderRequest = requestBodyReader.readBody(request, CreateOrderRequest.class);
-        Order savedOrder = createOrderUseCase.createOrder(
-                OrderRestMapper.toDomain(clientId, restaurantId, createOrderRequest));
+        Order savedOrder = createOrderUseCase.createOrder(OrderRestMapper.toDomain(clientId, createOrderRequest));
 
         return ServerResponse.status(HttpStatus.CREATED)
                 .body(OrderRestMapper.toResponse(savedOrder));
