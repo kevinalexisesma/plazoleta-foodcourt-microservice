@@ -33,6 +33,8 @@ public class OrderRouterRest {
 
     public static final String ORDERS_PATH = "/api/v1/orders";
     public static final String STATUS_PARAMETER = "status";
+    public static final String ORDER_ID_VARIABLE = "id";
+    public static final String ORDER_ASSIGN_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/assign";
 
     private static final String ORDERS_TAG = "Orders";
 
@@ -200,6 +202,83 @@ public class OrderRouterRest {
                                     )
                             }
                     )
+            ),
+            @RouterOperation(
+                    path = ORDER_ASSIGN_PATH,
+                    method = RequestMethod.PATCH,
+                    operation = @Operation(
+                            operationId = "assignOrder",
+                            summary = "Assign a pending order to the employee and move it to in preparation",
+                            tags = ORDERS_TAG,
+                            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
+                            parameters = @Parameter(
+                                    name = ORDER_ID_VARIABLE,
+                                    in = ParameterIn.PATH,
+                                    required = true,
+                                    description = "Order id",
+                                    schema = @Schema(type = "integer", format = "int64")
+                            ),
+                            responses = {
+                                    @ApiResponse(
+                                            responseCode = "200",
+                                            description = "Order assigned to the employee and in preparation",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                                    schema = @Schema(implementation = OrderResponse.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "400",
+                                            description = "Non-numeric order id",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "401",
+                                            description = "Missing, invalid or expired access token",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "403",
+                                            description = "The caller is not an employee, does not belong to a "
+                                                    + "restaurant or the order is from another restaurant",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "404",
+                                            description = "The order does not exist",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "409",
+                                            description = "The order is not pending, for example because "
+                                                    + "another employee already took it",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "500",
+                                            description = "Unexpected error",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    )
+                            }
+                    )
             )
     })
     public RouterFunction<ServerResponse> orderRoutes(OrderHandler orderHandler,
@@ -207,6 +286,7 @@ public class OrderRouterRest {
         return route()
                 .POST(ORDERS_PATH, orderHandler::createOrder)
                 .GET(ORDERS_PATH, orderHandler::listOrders)
+                .PATCH(ORDER_ASSIGN_PATH, orderHandler::assignOrder)
                 .onError(Exception.class, globalErrorHandler::handle)
                 .build();
     }

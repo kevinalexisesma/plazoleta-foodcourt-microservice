@@ -4,6 +4,7 @@ import com.pragma.plazoleta.foodcourt.model.exception.AlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.model.exception.DomainValidationException;
 import com.pragma.plazoleta.foodcourt.model.exception.ExternalServiceException;
 import com.pragma.plazoleta.foodcourt.model.exception.ForbiddenOperationException;
+import com.pragma.plazoleta.foodcourt.model.exception.InvalidStatusChangeException;
 import com.pragma.plazoleta.foodcourt.model.exception.NotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -34,6 +35,7 @@ public class GlobalErrorHandler {
         return switch (error) {
             case DomainValidationException exception -> problem(HttpStatus.BAD_REQUEST, exception.getMessage());
             case AlreadyExistsException exception -> problem(HttpStatus.CONFLICT, exception.getMessage());
+            case InvalidStatusChangeException exception -> problem(HttpStatus.CONFLICT, exception.getMessage());
             case NotFoundException exception -> problem(HttpStatus.NOT_FOUND, exception.getMessage());
             case ForbiddenOperationException exception -> problem(HttpStatus.FORBIDDEN, exception.getMessage());
             case ExternalServiceException exception -> serviceUnavailable(exception, request);

@@ -17,6 +17,7 @@ public class Order {
     private Long id;
     private Long clientId;
     private Long restaurantId;
+    private Long employeeId;
     private OrderStatus status;
     private Instant createdAt;
     private List<OrderDish> dishes;

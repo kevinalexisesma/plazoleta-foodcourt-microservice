@@ -40,6 +40,9 @@ public class OrderData {
     @Column(name = "id_restaurante", nullable = false)
     private Long restaurantId;
 
+    @Column(name = "id_chef")
+    private Long employeeId;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "estado", nullable = false, length = 20)
     private OrderStatus status;

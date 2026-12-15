@@ -9,6 +9,7 @@ public record OrderResponse(
         Long id,
         Long clientId,
         Long restaurantId,
+        Long employeeId,
         OrderStatus status,
         Instant createdAt,
         List<OrderDishResponse> dishes

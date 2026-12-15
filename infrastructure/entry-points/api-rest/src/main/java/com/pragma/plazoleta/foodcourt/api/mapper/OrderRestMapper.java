@@ -32,6 +32,7 @@ public final class OrderRestMapper {
                 order.getId(),
                 order.getClientId(),
                 order.getRestaurantId(),
+                order.getEmployeeId(),
                 order.getStatus(),
                 order.getCreatedAt(),
                 order.getDishes().stream()

@@ -20,6 +20,9 @@ public enum ErrorMessage {
     DISH_NOT_AVAILABLE("Dish %s is not available in restaurant %s"),
     REPEATED_DISH("Dish %s is repeated in the order"),
     ORDER_IN_PROGRESS("The client already has an order in progress"),
+    ORDER_NOT_FOUND("Order %s does not exist"),
+    ORDER_NOT_FROM_RESTAURANT("Order %s does not belong to restaurant %s"),
+    ORDER_NOT_PENDING("Order %s is not pending"),
     USER_SERVICE_UNAVAILABLE("The user service is not available");
 
     private final String template;
