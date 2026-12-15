@@ -23,7 +23,11 @@ public enum ErrorMessage {
     ORDER_NOT_FOUND("Order %s does not exist"),
     ORDER_NOT_FROM_RESTAURANT("Order %s does not belong to restaurant %s"),
     ORDER_NOT_PENDING("Order %s is not pending"),
-    USER_SERVICE_UNAVAILABLE("The user service is not available");
+    ORDER_NOT_ASSIGNED_TO_EMPLOYEE("Order %s is not assigned to employee %s"),
+    ORDER_NOT_IN_PREPARATION("Order %s is not in preparation"),
+    CLIENT_NOT_FOUND("Client %s does not exist"),
+    USER_SERVICE_UNAVAILABLE("The user service is not available"),
+    MESSAGING_SERVICE_UNAVAILABLE("The messaging service is not available");
 
     private final String template;
 

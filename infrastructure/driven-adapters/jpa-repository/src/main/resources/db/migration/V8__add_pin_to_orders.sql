@@ -1,0 +1,2 @@
+ALTER TABLE pedidos
+    ADD COLUMN pin VARCHAR(6) NULL;

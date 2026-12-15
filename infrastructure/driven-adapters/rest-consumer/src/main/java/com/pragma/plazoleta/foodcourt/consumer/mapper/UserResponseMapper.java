@@ -14,6 +14,7 @@ public final class UserResponseMapper {
         return User.builder()
                 .id(userResponse.id())
                 .role(toRole(userResponse.role()))
+                .cellPhone(userResponse.cellPhone())
                 .build();
     }
 

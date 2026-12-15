@@ -20,7 +20,12 @@ import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = {"spring.http.clients.read-timeout=2s", "adapter.users.users-path=/api/v1/users"})
+@SpringBootTest(properties = {
+        "spring.http.clients.read-timeout=2s",
+        "adapter.users.users-path=/api/v1/users",
+        "adapter.messaging.url=http://localhost:8083",
+        "adapter.messaging.sms-path=/api/v1/sms"
+})
 class RestConsumerReadTimeoutIntegrationTest {
 
     private static final MockWebServer USERS_SERVER = new MockWebServer();

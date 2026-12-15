@@ -15,14 +15,15 @@ public interface OrderDataRepository extends JpaRepository<OrderData, Long> {
     @Modifying
     @Query("""
             UPDATE OrderData orderData
-            SET orderData.status = :status, orderData.employeeId = :employeeId
+            SET orderData.status = :status, orderData.employeeId = :employeeId, orderData.pin = :pin
             WHERE orderData.id = :id
               AND orderData.status = :expectedStatus
             """)
     int updateIfStatus(@Param("id") Long id,
                        @Param("expectedStatus") OrderStatus expectedStatus,
                        @Param("status") OrderStatus status,
-                       @Param("employeeId") Long employeeId);
+                       @Param("employeeId") Long employeeId,
+                       @Param("pin") String pin);
 
     boolean existsByClientIdAndStatusIn(Long clientId, Set<OrderStatus> statuses);
 

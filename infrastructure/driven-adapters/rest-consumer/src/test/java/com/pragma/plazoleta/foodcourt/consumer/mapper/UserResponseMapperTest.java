@@ -14,20 +14,21 @@ class UserResponseMapperTest {
 
     @ParameterizedTest
     @EnumSource(Role.class)
-    void shouldMapIdAndRoleFromResponseToUser(Role role) {
-        UserResponse userResponse = new UserResponse(5L, role.name());
+    void shouldMapIdRoleAndCellPhoneFromResponseToUser(Role role) {
+        UserResponse userResponse = new UserResponse(5L, role.name(), "+573005698325");
 
         User user = UserResponseMapper.toDomain(userResponse);
 
         assertThat(user.getId()).isEqualTo(5L);
         assertThat(user.getRole()).isEqualTo(role);
+        assertThat(user.getCellPhone()).isEqualTo("+573005698325");
     }
 
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"SUPERVISOR", "owner", ""})
     void shouldLeaveUserWithoutRoleWhenItIsUnknown(String unknownRole) {
-        User user = UserResponseMapper.toDomain(new UserResponse(5L, unknownRole));
+        User user = UserResponseMapper.toDomain(new UserResponse(5L, unknownRole, "+573005698325"));
 
         assertThat(user.getId()).isEqualTo(5L);
         assertThat(user.getRole()).isNull();

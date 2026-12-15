@@ -19,6 +19,7 @@ public class Order {
     private Long restaurantId;
     private Long employeeId;
     private OrderStatus status;
+    private String pin;
     private Instant createdAt;
     private List<OrderDish> dishes;
 }
