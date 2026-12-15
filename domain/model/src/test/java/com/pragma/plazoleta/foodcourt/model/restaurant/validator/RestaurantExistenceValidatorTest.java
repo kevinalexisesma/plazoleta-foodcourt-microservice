@@ -10,7 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
@@ -23,14 +23,15 @@ class RestaurantExistenceValidatorTest {
     private RestaurantRepository restaurantRepository;
 
     @Test
-    void shouldNotThrowWhenRestaurantExists() {
+    void shouldReturnTheRestaurantWhenItExists() {
         Restaurant restaurant = Restaurant.builder()
                 .id(RESTAURANT_ID)
                 .build();
         when(restaurantRepository.findById(RESTAURANT_ID)).thenReturn(Optional.of(restaurant));
 
-        assertThatCode(() -> RestaurantExistenceValidator.validateExists(RESTAURANT_ID, restaurantRepository))
-                .doesNotThrowAnyException();
+        Restaurant result = RestaurantExistenceValidator.validateExists(RESTAURANT_ID, restaurantRepository);
+
+        assertThat(result).isSameAs(restaurant);
     }
 
     @Test
