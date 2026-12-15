@@ -1,5 +1,7 @@
 package com.pragma.plazoleta.foodcourt.jpa.restaurant;
 
+import com.pragma.plazoleta.foodcourt.jpa.helper.ConstraintViolationHelper;
+import com.pragma.plazoleta.foodcourt.jpa.mapper.PageDataMapper;
 import com.pragma.plazoleta.foodcourt.jpa.mapper.RestaurantDataMapper;
 import com.pragma.plazoleta.foodcourt.model.exception.AlreadyExistsException;
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
@@ -10,7 +12,6 @@ import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantReposi
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
@@ -31,7 +32,7 @@ public class RestaurantRepositoryAdapter implements RestaurantRepository {
             RestaurantData savedRestaurant = restaurantDataRepository.save(RestaurantDataMapper.toData(restaurant));
             return RestaurantDataMapper.toDomain(savedRestaurant);
         } catch (DataIntegrityViolationException exception) {
-            if (isNitUniqueViolation(exception)) {
+            if (ConstraintViolationHelper.isUniqueViolation(exception, NIT_UNIQUE_CONSTRAINT)) {
                 throw new AlreadyExistsException(ErrorMessage.NIT_ALREADY_EXISTS.format(), exception);
             }
             throw exception;
@@ -47,20 +48,14 @@ public class RestaurantRepositoryAdapter implements RestaurantRepository {
     @Override
     public PageResult<Restaurant> findAll(PageQuery pageQuery) {
         Page<Restaurant> restaurants = restaurantDataRepository
-                .findAll(PageRequest.of(pageQuery.page(), pageQuery.size(), ALPHABETICAL_ORDER))
+                .findAll(PageDataMapper.toPageRequest(pageQuery, ALPHABETICAL_ORDER))
                 .map(RestaurantDataMapper::toDomain);
 
-        return new PageResult<>(
-                restaurants.getContent(), restaurants.getTotalElements(), restaurants.getTotalPages());
+        return PageDataMapper.toPageResult(restaurants);
     }
 
     @Override
     public boolean existsByNit(String nit) {
         return restaurantDataRepository.existsByNit(nit);
-    }
-
-    private boolean isNitUniqueViolation(DataIntegrityViolationException exception) {
-        String detail = exception.getMostSpecificCause().getMessage();
-        return detail != null && detail.contains(NIT_UNIQUE_CONSTRAINT);
     }
 }

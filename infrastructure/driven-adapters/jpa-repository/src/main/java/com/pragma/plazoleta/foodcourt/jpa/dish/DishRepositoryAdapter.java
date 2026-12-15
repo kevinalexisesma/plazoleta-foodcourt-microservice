@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.jpa.dish;
 
 import com.pragma.plazoleta.foodcourt.jpa.mapper.DishDataMapper;
+import com.pragma.plazoleta.foodcourt.jpa.mapper.PageDataMapper;
 import com.pragma.plazoleta.foodcourt.model.dish.Dish;
 import com.pragma.plazoleta.foodcourt.model.dish.gateways.DishRepository;
 import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
@@ -36,11 +37,11 @@ public class DishRepositoryAdapter implements DishRepository {
 
     @Override
     public PageResult<Dish> findActiveByRestaurantId(Long restaurantId, Long categoryId, PageQuery pageQuery) {
-        PageRequest pageRequest = PageRequest.of(pageQuery.page(), pageQuery.size(), ALPHABETICAL_ORDER);
+        PageRequest pageRequest = PageDataMapper.toPageRequest(pageQuery, ALPHABETICAL_ORDER);
         Page<Dish> dishes = dishDataRepository.findActiveByRestaurantId(restaurantId, categoryId, pageRequest)
                 .map(DishDataMapper::toDomain);
 
-        return new PageResult<>(dishes.getContent(), dishes.getTotalElements(), dishes.getTotalPages());
+        return PageDataMapper.toPageResult(dishes);
     }
 
     @Override

@@ -3,9 +3,8 @@ package com.pragma.plazoleta.foodcourt.usecase.updatedish;
 import com.pragma.plazoleta.foodcourt.model.dish.Dish;
 import com.pragma.plazoleta.foodcourt.model.dish.DishUpdate;
 import com.pragma.plazoleta.foodcourt.model.dish.gateways.DishRepository;
+import com.pragma.plazoleta.foodcourt.model.dish.validator.DishExistenceValidator;
 import com.pragma.plazoleta.foodcourt.model.dish.validator.DishValidator;
-import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
-import com.pragma.plazoleta.foodcourt.model.exception.NotFoundException;
 import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantRepository;
 import com.pragma.plazoleta.foodcourt.model.restaurant.validator.RestaurantOwnershipValidator;
 import lombok.RequiredArgsConstructor;
@@ -18,15 +17,10 @@ public class UpdateDishUseCase {
 
     public Dish updateDish(Long dishId, DishUpdate dishUpdate, Long userId) {
         DishValidator.validateUpdate(dishUpdate);
-        Dish dish = findDish(dishId);
+        Dish dish = DishExistenceValidator.validateExists(dishId, dishRepository);
         RestaurantOwnershipValidator.validateOwnership(dish.getRestaurantId(), userId, restaurantRepository);
 
         return dishRepository.save(applyChanges(dish, dishUpdate));
-    }
-
-    private Dish findDish(Long dishId) {
-        return dishRepository.findById(dishId)
-                .orElseThrow(() -> new NotFoundException(ErrorMessage.DISH_NOT_FOUND.format(dishId)));
     }
 
     private Dish applyChanges(Dish dish, DishUpdate dishUpdate) {
