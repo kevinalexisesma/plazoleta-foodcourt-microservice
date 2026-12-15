@@ -18,6 +18,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.Set;
 
 @Repository
@@ -40,6 +41,21 @@ public class OrderRepositoryAdapter implements OrderRepository {
             }
             throw exception;
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Order> findById(Long id) {
+        return orderDataRepository.findById(id)
+                .map(OrderDataMapper::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public Optional<Order> updateIfStatus(Order order, OrderStatus expectedStatus) {
+        int updatedOrders = orderDataRepository.updateIfStatus(
+                order.getId(), expectedStatus, order.getStatus(), order.getEmployeeId());
+        return updatedOrders == 1 ? Optional.of(order) : Optional.empty();
     }
 
     @Override
