@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -40,5 +41,12 @@ public class DishRepositoryAdapter implements DishRepository {
                 .map(DishDataMapper::toDomain);
 
         return new PageResult<>(dishes.getContent(), dishes.getTotalElements(), dishes.getTotalPages());
+    }
+
+    @Override
+    public List<Dish> findActiveByRestaurantIdAndIds(Long restaurantId, List<Long> dishIds) {
+        return dishDataRepository.findByRestaurantIdAndActiveTrueAndIdIn(restaurantId, dishIds).stream()
+                .map(DishDataMapper::toDomain)
+                .toList();
     }
 }

@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.api.config;
 
 import com.pragma.plazoleta.foodcourt.api.error.SecurityErrorHandler;
 import com.pragma.plazoleta.foodcourt.api.router.DishRouterRest;
+import com.pragma.plazoleta.foodcourt.api.router.OrderRouterRest;
 import com.pragma.plazoleta.foodcourt.api.router.RestaurantRouterRest;
 import com.pragma.plazoleta.foodcourt.model.user.Role;
 import org.springframework.beans.factory.annotation.Value;
@@ -56,6 +57,8 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.PATCH, DishRouterRest.DISH_BY_ID_PATH, DishRouterRest.DISH_STATUS_PATH)
                         .hasAuthority(Role.OWNER.name())
+                        .requestMatchers(HttpMethod.POST, OrderRouterRest.RESTAURANT_ORDERS_PATH)
+                        .hasAuthority(Role.CLIENT.name())
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(resourceServer -> resourceServer
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
