@@ -2,9 +2,12 @@ package com.pragma.plazoleta.foodcourt.api.mapper;
 
 import com.pragma.plazoleta.foodcourt.api.dto.CreateOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.OrderDishResponse;
+import com.pragma.plazoleta.foodcourt.api.dto.OrderPageResponse;
 import com.pragma.plazoleta.foodcourt.api.dto.OrderResponse;
 import com.pragma.plazoleta.foodcourt.model.order.Order;
 import com.pragma.plazoleta.foodcourt.model.order.OrderDish;
+import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
+import com.pragma.plazoleta.foodcourt.model.pagination.PageResult;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -34,6 +37,18 @@ public final class OrderRestMapper {
                 order.getDishes().stream()
                         .map(dish -> new OrderDishResponse(dish.dishId(), dish.quantity()))
                         .toList()
+        );
+    }
+
+    public static OrderPageResponse toPageResponse(PageResult<Order> orders, PageQuery pageQuery) {
+        return new OrderPageResponse(
+                orders.content().stream()
+                        .map(OrderRestMapper::toResponse)
+                        .toList(),
+                pageQuery.page(),
+                pageQuery.size(),
+                orders.totalElements(),
+                orders.totalPages()
         );
     }
 }
