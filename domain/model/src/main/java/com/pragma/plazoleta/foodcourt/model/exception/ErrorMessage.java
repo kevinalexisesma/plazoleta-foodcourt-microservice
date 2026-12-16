@@ -27,6 +27,9 @@ public enum ErrorMessage {
     ORDER_NOT_IN_PREPARATION("Order %s is not in preparation"),
     ORDER_NOT_READY("Order %s is not ready"),
     PIN_MISMATCH("The PIN does not match order %s"),
+    ORDER_NOT_FROM_CLIENT("Order %s does not belong to client %s"),
+    ORDER_CANNOT_BE_CANCELLED("Sorry, your order is already in preparation and cannot be cancelled"),
+    ORDER_ALREADY_CANCELLED("Your order has already been cancelled"),
     CLIENT_NOT_FOUND("Client %s does not exist"),
     USER_SERVICE_UNAVAILABLE("The user service is not available"),
     MESSAGING_SERVICE_UNAVAILABLE("The messaging service is not available");
