@@ -2,6 +2,7 @@ package com.pragma.plazoleta.foodcourt.api.router;
 
 import com.pragma.plazoleta.foodcourt.api.config.OpenApiConfig;
 import com.pragma.plazoleta.foodcourt.api.dto.CreateOrderRequest;
+import com.pragma.plazoleta.foodcourt.api.dto.DeliverOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.OrderPageResponse;
 import com.pragma.plazoleta.foodcourt.api.dto.OrderResponse;
 import com.pragma.plazoleta.foodcourt.api.error.GlobalErrorHandler;
@@ -36,6 +37,7 @@ public class OrderRouterRest {
     public static final String ORDER_ID_VARIABLE = "id";
     public static final String ORDER_ASSIGN_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/assign";
     public static final String ORDER_READY_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/ready";
+    public static final String ORDER_DELIVER_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/deliver";
 
     private static final String ORDERS_TAG = "Orders";
 
@@ -366,6 +368,91 @@ public class OrderRouterRest {
                                     )
                             }
                     )
+            ),
+            @RouterOperation(
+                    path = ORDER_DELIVER_PATH,
+                    method = RequestMethod.PATCH,
+                    operation = @Operation(
+                            operationId = "deliverOrder",
+                            summary = "Deliver a ready order of the employee's restaurant with the client's PIN",
+                            tags = ORDERS_TAG,
+                            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
+                            parameters = @Parameter(
+                                    name = ORDER_ID_VARIABLE,
+                                    in = ParameterIn.PATH,
+                                    required = true,
+                                    description = "Order id",
+                                    schema = @Schema(type = "integer", format = "int64")
+                            ),
+                            requestBody = @RequestBody(
+                                    required = true,
+                                    content = @Content(
+                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                            schema = @Schema(implementation = DeliverOrderRequest.class)
+                                    )
+                            ),
+                            responses = {
+                                    @ApiResponse(
+                                            responseCode = "200",
+                                            description = "Order delivered",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                                    schema = @Schema(implementation = OrderResponse.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "400",
+                                            description = "Missing PIN, PIN that does not match the order, "
+                                                    + "non-numeric order id or malformed request body",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "401",
+                                            description = "Missing, invalid or expired access token",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "403",
+                                            description = "The caller is not an employee, does not belong to a "
+                                                    + "restaurant or the order is from another restaurant",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "404",
+                                            description = "The order does not exist",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "409",
+                                            description = "The order is not ready, for example because it was "
+                                                    + "already delivered",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "500",
+                                            description = "Unexpected error",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    )
+                            }
+                    )
             )
     })
     public RouterFunction<ServerResponse> orderRoutes(OrderHandler orderHandler,
@@ -375,6 +462,7 @@ public class OrderRouterRest {
                 .GET(ORDERS_PATH, orderHandler::listOrders)
                 .PATCH(ORDER_ASSIGN_PATH, orderHandler::assignOrder)
                 .PATCH(ORDER_READY_PATH, orderHandler::markOrderReady)
+                .PATCH(ORDER_DELIVER_PATH, orderHandler::deliverOrder)
                 .onError(Exception.class, globalErrorHandler::handle)
                 .build();
     }

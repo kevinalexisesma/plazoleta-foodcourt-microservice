@@ -1,6 +1,7 @@
 package com.pragma.plazoleta.foodcourt.api.handler;
 
 import com.pragma.plazoleta.foodcourt.api.dto.CreateOrderRequest;
+import com.pragma.plazoleta.foodcourt.api.dto.DeliverOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.error.ApiErrorMessage;
 import com.pragma.plazoleta.foodcourt.api.mapper.OrderRestMapper;
 import com.pragma.plazoleta.foodcourt.api.router.OrderRouterRest;
@@ -10,6 +11,7 @@ import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
 import com.pragma.plazoleta.foodcourt.model.pagination.PageResult;
 import com.pragma.plazoleta.foodcourt.usecase.assignorder.AssignOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.createorder.CreateOrderUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.deliverorder.DeliverOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.listorders.ListOrdersUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.markorderready.MarkOrderReadyUseCase;
 import jakarta.servlet.ServletException;
@@ -36,6 +38,7 @@ public class OrderHandler {
     private final ListOrdersUseCase listOrdersUseCase;
     private final AssignOrderUseCase assignOrderUseCase;
     private final MarkOrderReadyUseCase markOrderReadyUseCase;
+    private final DeliverOrderUseCase deliverOrderUseCase;
     private final RequestBodyReader requestBodyReader;
 
     public ServerResponse createOrder(ServerRequest request) throws ServletException, IOException {
@@ -76,6 +79,17 @@ public class OrderHandler {
 
         return ServerResponse.ok()
                 .body(OrderRestMapper.toResponse(readyOrder));
+    }
+
+    public ServerResponse deliverOrder(ServerRequest request) throws ServletException, IOException {
+        Long restaurantId = AuthenticatedUserReader.readRestaurantId(request);
+        Long orderId = PathVariableReader.readId(
+                request, OrderRouterRest.ORDER_ID_VARIABLE, ApiErrorMessage.INVALID_ORDER_ID);
+        DeliverOrderRequest deliverOrderRequest = requestBodyReader.readBody(request, DeliverOrderRequest.class);
+        Order deliveredOrder = deliverOrderUseCase.deliverOrder(orderId, deliverOrderRequest.pin(), restaurantId);
+
+        return ServerResponse.ok()
+                .body(OrderRestMapper.toResponse(deliveredOrder));
     }
 
     private static OrderStatus readStatus(ServerRequest request) {
