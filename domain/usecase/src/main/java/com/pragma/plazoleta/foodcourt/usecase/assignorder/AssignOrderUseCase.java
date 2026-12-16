@@ -7,12 +7,15 @@ import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.order.gateways.OrderRepository;
 import com.pragma.plazoleta.foodcourt.model.order.validator.OrderExistenceValidator;
 import com.pragma.plazoleta.foodcourt.model.order.validator.OrderRestaurantValidator;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.gateways.OrderTracePublisher;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 public class AssignOrderUseCase {
 
     private final OrderRepository orderRepository;
+    private final OrderTracePublisher orderTracePublisher;
 
     public Order assignOrder(Long orderId, Long employeeId, Long employeeRestaurantId) {
         Order order = OrderExistenceValidator.validateExists(orderId, orderRepository);
@@ -24,8 +27,11 @@ public class AssignOrderUseCase {
                 .status(OrderStatus.IN_PREPARATION)
                 .build();
 
-        return orderRepository.updateIfStatus(assignedOrder, OrderStatus.PENDING)
+        Order savedOrder = orderRepository.updateIfStatus(assignedOrder, OrderStatus.PENDING)
                 .orElseThrow(() -> orderNotPending(orderId));
+
+        orderTracePublisher.publish(OrderTrace.forChange(order, savedOrder, employeeId));
+        return savedOrder;
     }
 
     private static void validatePending(Order order) {

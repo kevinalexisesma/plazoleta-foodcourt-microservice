@@ -32,7 +32,8 @@ public enum ErrorMessage {
     ORDER_ALREADY_CANCELLED("Your order has already been cancelled"),
     CLIENT_NOT_FOUND("Client %s does not exist"),
     USER_SERVICE_UNAVAILABLE("The user service is not available"),
-    MESSAGING_SERVICE_UNAVAILABLE("The messaging service is not available");
+    MESSAGING_SERVICE_UNAVAILABLE("The messaging service is not available"),
+    TRACEABILITY_SERVICE_UNAVAILABLE("The traceability service is not available");
 
     private final String template;
 

@@ -11,6 +11,8 @@ import com.pragma.plazoleta.foodcourt.model.order.OrderPinGenerator;
 import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.order.gateways.OrderRepository;
 import com.pragma.plazoleta.foodcourt.model.order.validator.OrderExistenceValidator;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.gateways.OrderTracePublisher;
 import com.pragma.plazoleta.foodcourt.model.user.User;
 import com.pragma.plazoleta.foodcourt.model.user.gateways.UserGateway;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class MarkOrderReadyUseCase {
     private final OrderRepository orderRepository;
     private final UserGateway userGateway;
     private final NotificationGateway notificationGateway;
+    private final OrderTracePublisher orderTracePublisher;
 
     public Order markOrderReady(Long orderId, Long employeeId) {
         Order order = OrderExistenceValidator.validateExists(orderId, orderRepository);
@@ -36,6 +39,7 @@ public class MarkOrderReadyUseCase {
                 .orElseThrow(() -> orderNotInPreparation(orderId));
 
         notifyClient(savedOrder, clientPhone, order);
+        orderTracePublisher.publish(OrderTrace.forChange(order, savedOrder, employeeId));
         return savedOrder;
     }
 

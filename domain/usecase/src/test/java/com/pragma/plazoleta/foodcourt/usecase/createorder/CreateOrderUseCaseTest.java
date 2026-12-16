@@ -9,6 +9,8 @@ import com.pragma.plazoleta.foodcourt.model.order.Order;
 import com.pragma.plazoleta.foodcourt.model.order.OrderDish;
 import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.order.gateways.OrderRepository;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.gateways.OrderTracePublisher;
 import com.pragma.plazoleta.foodcourt.model.restaurant.Restaurant;
 import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantRepository;
 import org.junit.jupiter.api.Test;
@@ -40,6 +42,7 @@ class CreateOrderUseCaseTest {
     private static final Long RESTAURANT_ID = 1L;
     private static final Long FIRST_DISH_ID = 3L;
     private static final Long SECOND_DISH_ID = 4L;
+    private static final Instant CREATED_AT = Instant.parse("2026-12-16T10:00:00Z");
 
     @Mock
     private OrderRepository orderRepository;
@@ -50,11 +53,17 @@ class CreateOrderUseCaseTest {
     @Mock
     private DishRepository dishRepository;
 
+    @Mock
+    private OrderTracePublisher orderTracePublisher;
+
     @InjectMocks
     private CreateOrderUseCase createOrderUseCase;
 
     @Captor
     private ArgumentCaptor<Order> orderCaptor;
+
+    @Captor
+    private ArgumentCaptor<OrderTrace> traceCaptor;
 
     private static Order validOrder() {
         return Order.builder()
@@ -110,6 +119,7 @@ class CreateOrderUseCaseTest {
         givenRestaurantExists();
         givenOrderInProgress(false);
         givenAvailableDishes(FIRST_DISH_ID, SECOND_DISH_ID);
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         createOrderUseCase.createOrder(request);
 
@@ -127,6 +137,26 @@ class CreateOrderUseCaseTest {
     }
 
     @Test
+    void shouldPublishTheCreationOfTheOrderAsItsFirstTrace() {
+        Order savedOrder = validOrder().toBuilder()
+                .id(10L)
+                .status(OrderStatus.PENDING)
+                .createdAt(CREATED_AT)
+                .build();
+        givenRestaurantExists();
+        givenOrderInProgress(false);
+        givenAvailableDishes(FIRST_DISH_ID, SECOND_DISH_ID);
+        when(orderRepository.save(any(Order.class))).thenReturn(savedOrder);
+
+        createOrderUseCase.createOrder(validOrder());
+
+        verify(orderTracePublisher).publish(traceCaptor.capture());
+        assertThat(traceCaptor.getValue())
+                .usingRecursiveComparison()
+                .isEqualTo(new OrderTrace(10L, null, OrderStatus.PENDING, null, CREATED_AT));
+    }
+
+    @Test
     void shouldThrowAndTouchNoDependencyWhenOrderIsInvalid() {
         Order request = validOrder().toBuilder()
                 .dishes(List.of())
@@ -136,7 +166,7 @@ class CreateOrderUseCaseTest {
                 .isInstanceOf(DomainValidationException.class)
                 .hasMessage("dishes is required");
 
-        verifyNoInteractions(restaurantRepository, dishRepository, orderRepository);
+        verifyNoInteractions(restaurantRepository, dishRepository, orderRepository, orderTracePublisher);
     }
 
     @Test
@@ -147,7 +177,7 @@ class CreateOrderUseCaseTest {
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("Restaurant 1 does not exist");
 
-        verifyNoInteractions(dishRepository, orderRepository);
+        verifyNoInteractions(dishRepository, orderRepository, orderTracePublisher);
     }
 
     @Test
@@ -159,7 +189,7 @@ class CreateOrderUseCaseTest {
                 .isInstanceOf(AlreadyExistsException.class)
                 .hasMessage("The client already has an order in progress");
 
-        verifyNoInteractions(dishRepository);
+        verifyNoInteractions(dishRepository, orderTracePublisher);
         verify(orderRepository, never()).save(any(Order.class));
     }
 
@@ -174,5 +204,6 @@ class CreateOrderUseCaseTest {
                 .hasMessage("Dish 4 is not available in restaurant 1");
 
         verify(orderRepository, never()).save(any(Order.class));
+        verifyNoInteractions(orderTracePublisher);
     }
 }

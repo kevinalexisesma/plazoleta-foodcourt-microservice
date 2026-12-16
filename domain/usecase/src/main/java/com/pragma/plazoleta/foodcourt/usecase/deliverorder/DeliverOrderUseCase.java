@@ -8,6 +8,8 @@ import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.order.gateways.OrderRepository;
 import com.pragma.plazoleta.foodcourt.model.order.validator.OrderExistenceValidator;
 import com.pragma.plazoleta.foodcourt.model.order.validator.OrderRestaurantValidator;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.gateways.OrderTracePublisher;
 import com.pragma.plazoleta.foodcourt.model.validation.RequiredFieldValidator;
 import lombok.RequiredArgsConstructor;
 
@@ -15,8 +17,9 @@ import lombok.RequiredArgsConstructor;
 public class DeliverOrderUseCase {
 
     private final OrderRepository orderRepository;
+    private final OrderTracePublisher orderTracePublisher;
 
-    public Order deliverOrder(Long orderId, String pin, Long employeeRestaurantId) {
+    public Order deliverOrder(Long orderId, String pin, Long employeeId, Long employeeRestaurantId) {
         RequiredFieldValidator.validateRequired("pin", pin);
         Order order = OrderExistenceValidator.validateExists(orderId, orderRepository);
         OrderRestaurantValidator.validateSameRestaurant(order, employeeRestaurantId);
@@ -27,8 +30,11 @@ public class DeliverOrderUseCase {
                 .status(OrderStatus.DELIVERED)
                 .build();
 
-        return orderRepository.updateIfStatus(deliveredOrder, OrderStatus.READY)
+        Order savedOrder = orderRepository.updateIfStatus(deliveredOrder, OrderStatus.READY)
                 .orElseThrow(() -> orderNotReady(orderId));
+
+        orderTracePublisher.publish(OrderTrace.forChange(order, savedOrder, employeeId));
+        return savedOrder;
     }
 
     private static void validateReady(Order order) {

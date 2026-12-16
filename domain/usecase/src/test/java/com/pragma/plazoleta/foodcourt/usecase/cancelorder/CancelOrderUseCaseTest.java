@@ -7,6 +7,8 @@ import com.pragma.plazoleta.foodcourt.model.order.Order;
 import com.pragma.plazoleta.foodcourt.model.order.OrderDish;
 import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.order.gateways.OrderRepository;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.gateways.OrderTracePublisher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -43,11 +46,17 @@ class CancelOrderUseCaseTest {
     @Mock
     private OrderRepository orderRepository;
 
+    @Mock
+    private OrderTracePublisher orderTracePublisher;
+
     @InjectMocks
     private CancelOrderUseCase cancelOrderUseCase;
 
     @Captor
     private ArgumentCaptor<Order> orderCaptor;
+
+    @Captor
+    private ArgumentCaptor<OrderTrace> traceCaptor;
 
     private static Order storedOrder(OrderStatus status) {
         return Order.builder()
@@ -66,6 +75,7 @@ class CancelOrderUseCaseTest {
 
     private void assertNoUpdate() {
         verify(orderRepository, never()).updateIfStatus(any(Order.class), any(OrderStatus.class));
+        verifyNoInteractions(orderTracePublisher);
     }
 
     @Test
@@ -81,6 +91,22 @@ class CancelOrderUseCaseTest {
                 .usingRecursiveComparison()
                 .isEqualTo(storedOrder(OrderStatus.CANCELLED));
         assertThat(result).isSameAs(orderCaptor.getValue());
+    }
+
+    @Test
+    void shouldPublishTheCancellationWithoutEmployee() {
+        givenStoredOrder(OrderStatus.PENDING);
+        when(orderRepository.updateIfStatus(any(Order.class), eq(OrderStatus.PENDING)))
+                .thenAnswer(invocation -> Optional.of(invocation.getArgument(0)));
+
+        cancelOrderUseCase.cancelOrder(ORDER_ID, CLIENT_ID);
+
+        verify(orderTracePublisher).publish(traceCaptor.capture());
+        assertThat(traceCaptor.getValue())
+                .usingRecursiveComparison()
+                .ignoringFields("changedAt")
+                .isEqualTo(new OrderTrace(ORDER_ID, OrderStatus.PENDING, OrderStatus.CANCELLED, null, null));
+        assertThat(traceCaptor.getValue().getChangedAt()).isNotNull();
     }
 
     @Test
@@ -144,6 +170,8 @@ class CancelOrderUseCaseTest {
         assertThatThrownBy(() -> cancelOrderUseCase.cancelOrder(ORDER_ID, CLIENT_ID))
                 .isInstanceOf(InvalidStatusChangeException.class)
                 .hasMessage(CANNOT_BE_CANCELLED);
+
+        verifyNoInteractions(orderTracePublisher);
     }
 
     @Test
@@ -153,6 +181,8 @@ class CancelOrderUseCaseTest {
         assertThatThrownBy(() -> cancelOrderUseCase.cancelOrder(ORDER_ID, CLIENT_ID))
                 .isInstanceOf(InvalidStatusChangeException.class)
                 .hasMessage(ALREADY_CANCELLED);
+
+        verifyNoInteractions(orderTracePublisher);
     }
 
     private void givenOrderChangedDuringTheCancellation(OrderStatus currentStatus) {

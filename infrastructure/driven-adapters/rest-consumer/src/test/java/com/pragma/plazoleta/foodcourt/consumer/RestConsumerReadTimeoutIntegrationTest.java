@@ -24,7 +24,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "spring.http.clients.read-timeout=2s",
         "adapter.users.users-path=/api/v1/users",
         "adapter.messaging.url=http://localhost:8083",
-        "adapter.messaging.sms-path=/api/v1/sms"
+        "adapter.messaging.sms-path=/api/v1/sms",
+        "adapter.traceability.url=http://localhost:8084",
+        "adapter.traceability.traces-path=/api/v1/traces"
 })
 class RestConsumerReadTimeoutIntegrationTest {
 

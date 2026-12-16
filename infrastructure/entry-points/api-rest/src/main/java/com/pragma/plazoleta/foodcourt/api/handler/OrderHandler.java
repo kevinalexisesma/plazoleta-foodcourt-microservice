@@ -4,15 +4,18 @@ import com.pragma.plazoleta.foodcourt.api.dto.CreateOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.DeliverOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.error.ApiErrorMessage;
 import com.pragma.plazoleta.foodcourt.api.mapper.OrderRestMapper;
+import com.pragma.plazoleta.foodcourt.api.mapper.OrderTraceRestMapper;
 import com.pragma.plazoleta.foodcourt.api.router.OrderRouterRest;
 import com.pragma.plazoleta.foodcourt.model.order.Order;
 import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
 import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
 import com.pragma.plazoleta.foodcourt.model.pagination.PageResult;
 import com.pragma.plazoleta.foodcourt.usecase.assignorder.AssignOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.cancelorder.CancelOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.createorder.CreateOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.deliverorder.DeliverOrderUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.listordertraces.ListOrderTracesUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.listorders.ListOrdersUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.markorderready.MarkOrderReadyUseCase;
 import jakarta.servlet.ServletException;
@@ -25,6 +28,7 @@ import org.springframework.web.servlet.function.ServerResponse;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Collectors;
 
 @Component
@@ -41,6 +45,7 @@ public class OrderHandler {
     private final MarkOrderReadyUseCase markOrderReadyUseCase;
     private final DeliverOrderUseCase deliverOrderUseCase;
     private final CancelOrderUseCase cancelOrderUseCase;
+    private final ListOrderTracesUseCase listOrderTracesUseCase;
     private final RequestBodyReader requestBodyReader;
 
     public ServerResponse createOrder(ServerRequest request) throws ServletException, IOException {
@@ -84,11 +89,13 @@ public class OrderHandler {
     }
 
     public ServerResponse deliverOrder(ServerRequest request) throws ServletException, IOException {
+        Long employeeId = AuthenticatedUserReader.readUserId(request);
         Long restaurantId = AuthenticatedUserReader.readRestaurantId(request);
         Long orderId = PathVariableReader.readId(
                 request, OrderRouterRest.ORDER_ID_VARIABLE, ApiErrorMessage.INVALID_ORDER_ID);
         DeliverOrderRequest deliverOrderRequest = requestBodyReader.readBody(request, DeliverOrderRequest.class);
-        Order deliveredOrder = deliverOrderUseCase.deliverOrder(orderId, deliverOrderRequest.pin(), restaurantId);
+        Order deliveredOrder = deliverOrderUseCase.deliverOrder(
+                orderId, deliverOrderRequest.pin(), employeeId, restaurantId);
 
         return ServerResponse.ok()
                 .body(OrderRestMapper.toResponse(deliveredOrder));
@@ -102,6 +109,16 @@ public class OrderHandler {
 
         return ServerResponse.ok()
                 .body(OrderRestMapper.toResponse(cancelledOrder));
+    }
+
+    public ServerResponse listOrderTraces(ServerRequest request) {
+        Long clientId = AuthenticatedUserReader.readUserId(request);
+        Long orderId = PathVariableReader.readId(
+                request, OrderRouterRest.ORDER_ID_VARIABLE, ApiErrorMessage.INVALID_ORDER_ID);
+        List<OrderTrace> orderTraces = listOrderTracesUseCase.listOrderTraces(orderId, clientId);
+
+        return ServerResponse.ok()
+                .body(OrderTraceRestMapper.toResponse(orderTraces));
     }
 
     private static OrderStatus readStatus(ServerRequest request) {

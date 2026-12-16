@@ -10,6 +10,8 @@ import com.pragma.plazoleta.foodcourt.model.order.OrderDish;
 import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.order.gateways.OrderRepository;
 import com.pragma.plazoleta.foodcourt.model.order.validator.OrderValidator;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.gateways.OrderTracePublisher;
 import com.pragma.plazoleta.foodcourt.model.restaurant.gateways.RestaurantRepository;
 import com.pragma.plazoleta.foodcourt.model.restaurant.validator.RestaurantExistenceValidator;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +28,7 @@ public class CreateOrderUseCase {
     private final OrderRepository orderRepository;
     private final RestaurantRepository restaurantRepository;
     private final DishRepository dishRepository;
+    private final OrderTracePublisher orderTracePublisher;
 
     public Order createOrder(Order order) {
         OrderValidator.validate(order);
@@ -39,7 +42,10 @@ public class CreateOrderUseCase {
                 .createdAt(Instant.now().truncatedTo(ChronoUnit.SECONDS))
                 .build();
 
-        return orderRepository.save(orderToSave);
+        Order savedOrder = orderRepository.save(orderToSave);
+
+        orderTracePublisher.publish(OrderTrace.forCreation(savedOrder));
+        return savedOrder;
     }
 
     private void validateNoOrderInProgress(Long clientId) {
