@@ -19,7 +19,7 @@ class RestConsumerConfigTest {
             usersServer.start();
             usersServer.enqueue(new MockResponse.Builder().code(204).build());
             RestConsumerConfig config = new RestConsumerConfig(
-                    usersServer.url("/").toString(), "http://localhost:8083");
+                    usersServer.url("/").toString(), "http://localhost:8083", "http://localhost:8084");
 
             RestClient userRestClient = config.userRestClient(RestClient.builder());
             userRestClient.get().uri("/health").retrieve().toBodilessEntity();

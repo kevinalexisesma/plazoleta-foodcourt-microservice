@@ -7,6 +7,8 @@ import com.pragma.plazoleta.foodcourt.model.order.Order;
 import com.pragma.plazoleta.foodcourt.model.order.OrderDish;
 import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.order.gateways.OrderRepository;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.gateways.OrderTracePublisher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,11 +44,17 @@ class AssignOrderUseCaseTest {
     @Mock
     private OrderRepository orderRepository;
 
+    @Mock
+    private OrderTracePublisher orderTracePublisher;
+
     @InjectMocks
     private AssignOrderUseCase assignOrderUseCase;
 
     @Captor
     private ArgumentCaptor<Order> orderCaptor;
+
+    @Captor
+    private ArgumentCaptor<OrderTrace> traceCaptor;
 
     private static Order storedOrder(OrderStatus status) {
         return Order.builder()
@@ -81,6 +90,23 @@ class AssignOrderUseCaseTest {
     }
 
     @Test
+    void shouldPublishTheChangeWithTheEmployeeWhoTookTheOrder() {
+        givenStoredOrder(OrderStatus.PENDING);
+        when(orderRepository.updateIfStatus(any(Order.class), eq(OrderStatus.PENDING)))
+                .thenAnswer(invocation -> Optional.of(invocation.getArgument(0)));
+
+        assignOrderUseCase.assignOrder(ORDER_ID, EMPLOYEE_ID, RESTAURANT_ID);
+
+        verify(orderTracePublisher).publish(traceCaptor.capture());
+        assertThat(traceCaptor.getValue())
+                .usingRecursiveComparison()
+                .ignoringFields("changedAt")
+                .isEqualTo(new OrderTrace(
+                        ORDER_ID, OrderStatus.PENDING, OrderStatus.IN_PREPARATION, EMPLOYEE_ID, null));
+        assertThat(traceCaptor.getValue().getChangedAt()).isNotNull();
+    }
+
+    @Test
     void shouldThrowNotFoundAndNotUpdateWhenOrderDoesNotExist() {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
 
@@ -89,6 +115,7 @@ class AssignOrderUseCaseTest {
                 .hasMessage("Order 7 does not exist");
 
         verify(orderRepository, never()).updateIfStatus(any(Order.class), any(OrderStatus.class));
+        verifyNoInteractions(orderTracePublisher);
     }
 
     @Test
@@ -100,6 +127,7 @@ class AssignOrderUseCaseTest {
                 .hasMessage("Order 7 does not belong to restaurant 2");
 
         verify(orderRepository, never()).updateIfStatus(any(Order.class), any(OrderStatus.class));
+        verifyNoInteractions(orderTracePublisher);
     }
 
     @Test
@@ -120,6 +148,7 @@ class AssignOrderUseCaseTest {
                 .hasMessage("Order 7 is not pending");
 
         verify(orderRepository, never()).updateIfStatus(any(Order.class), any(OrderStatus.class));
+        verifyNoInteractions(orderTracePublisher);
     }
 
     @Test
@@ -130,5 +159,7 @@ class AssignOrderUseCaseTest {
         assertThatThrownBy(() -> assignOrderUseCase.assignOrder(ORDER_ID, EMPLOYEE_ID, RESTAURANT_ID))
                 .isInstanceOf(InvalidStatusChangeException.class)
                 .hasMessage("Order 7 is not pending");
+
+        verifyNoInteractions(orderTracePublisher);
     }
 }

@@ -5,6 +5,7 @@ import com.pragma.plazoleta.foodcourt.api.dto.CreateOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.DeliverOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.OrderPageResponse;
 import com.pragma.plazoleta.foodcourt.api.dto.OrderResponse;
+import com.pragma.plazoleta.foodcourt.api.dto.OrderTraceResponse;
 import com.pragma.plazoleta.foodcourt.api.error.GlobalErrorHandler;
 import com.pragma.plazoleta.foodcourt.api.handler.OrderHandler;
 import com.pragma.plazoleta.foodcourt.api.handler.PageQueryReader;
@@ -12,6 +13,7 @@ import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.parameters.RequestBody;
@@ -39,6 +41,7 @@ public class OrderRouterRest {
     public static final String ORDER_READY_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/ready";
     public static final String ORDER_DELIVER_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/deliver";
     public static final String ORDER_CANCEL_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/cancel";
+    public static final String ORDER_TRACES_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/traces";
 
     private static final String ORDERS_TAG = "Orders";
 
@@ -531,6 +534,84 @@ public class OrderRouterRest {
                                     )
                             }
                     )
+            ),
+            @RouterOperation(
+                    path = ORDER_TRACES_PATH,
+                    method = RequestMethod.GET,
+                    operation = @Operation(
+                            operationId = "listOrderTraces",
+                            summary = "List the status changes of an order of the client, oldest first",
+                            tags = ORDERS_TAG,
+                            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
+                            parameters = @Parameter(
+                                    name = ORDER_ID_VARIABLE,
+                                    in = ParameterIn.PATH,
+                                    required = true,
+                                    description = "Order id",
+                                    schema = @Schema(type = "integer", format = "int64")
+                            ),
+                            responses = {
+                                    @ApiResponse(
+                                            responseCode = "200",
+                                            description = "Status changes of the order in chronological order",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                                    array = @ArraySchema(
+                                                            schema = @Schema(implementation = OrderTraceResponse.class)
+                                                    )
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "400",
+                                            description = "Non-numeric order id",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "401",
+                                            description = "Missing, invalid or expired access token",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "403",
+                                            description = "The caller is not a client or the order belongs to "
+                                                    + "another client",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "404",
+                                            description = "The order does not exist",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "500",
+                                            description = "Unexpected error",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "503",
+                                            description = "The traceability service is not available",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    )
+                            }
+                    )
             )
     })
     public RouterFunction<ServerResponse> orderRoutes(OrderHandler orderHandler,
@@ -542,6 +623,7 @@ public class OrderRouterRest {
                 .PATCH(ORDER_READY_PATH, orderHandler::markOrderReady)
                 .PATCH(ORDER_DELIVER_PATH, orderHandler::deliverOrder)
                 .PATCH(ORDER_CANCEL_PATH, orderHandler::cancelOrder)
+                .GET(ORDER_TRACES_PATH, orderHandler::listOrderTraces)
                 .onError(Exception.class, globalErrorHandler::handle)
                 .build();
     }

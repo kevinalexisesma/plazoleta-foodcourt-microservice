@@ -37,6 +37,14 @@ adapter:
   messaging:
     url: "${MESSAGING_API_URL:http://localhost:8083}"
     sms-path: "${MESSAGING_SMS_PATH:/api/v1/sms}"
+  traceability:
+    url: "${TRACEABILITY_API_URL:http://localhost:8084}"
+    traces-path: "${TRACEABILITY_TRACES_PATH:/api/v1/traces}"
+  sqs:
+    region: "${AWS_REGION:us-east-1}"
+    endpoint: "${AWS_SQS_ENDPOINT:}"
+    api-call-timeout: "2s"
+    traces-queue-url: "${TRACEABILITY_QUEUE_URL:http://localhost:4566/000000000000/trazabilidad-pedidos}"
 springdoc:
   api-docs:
     enabled: "${API_DOCS_ENABLED:true}"

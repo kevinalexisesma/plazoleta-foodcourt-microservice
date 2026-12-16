@@ -10,6 +10,8 @@ import com.pragma.plazoleta.foodcourt.model.order.Order;
 import com.pragma.plazoleta.foodcourt.model.order.OrderDish;
 import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.order.gateways.OrderRepository;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
+import com.pragma.plazoleta.foodcourt.model.ordertrace.gateways.OrderTracePublisher;
 import com.pragma.plazoleta.foodcourt.model.user.Role;
 import com.pragma.plazoleta.foodcourt.model.user.User;
 import com.pragma.plazoleta.foodcourt.model.user.gateways.UserGateway;
@@ -19,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -58,6 +62,9 @@ class MarkOrderReadyUseCaseTest {
     @Mock
     private NotificationGateway notificationGateway;
 
+    @Mock
+    private OrderTracePublisher orderTracePublisher;
+
     @InjectMocks
     private MarkOrderReadyUseCase markOrderReadyUseCase;
 
@@ -66,6 +73,9 @@ class MarkOrderReadyUseCaseTest {
 
     @Captor
     private ArgumentCaptor<String> messageCaptor;
+
+    @Captor
+    private ArgumentCaptor<OrderTrace> traceCaptor;
 
     private static Order storedOrder(OrderStatus status, Long employeeId) {
         return Order.builder()
@@ -114,6 +124,24 @@ class MarkOrderReadyUseCaseTest {
     }
 
     @Test
+    void shouldPublishTheChangeAfterNotifyingTheClient() {
+        givenStoredOrder(OrderStatus.IN_PREPARATION, EMPLOYEE_ID);
+        givenClientWithPhone();
+        givenTheOrderIsStillInPreparation();
+
+        markOrderReadyUseCase.markOrderReady(ORDER_ID, EMPLOYEE_ID);
+
+        InOrder inOrder = inOrder(notificationGateway, orderTracePublisher);
+        inOrder.verify(notificationGateway).sendSms(anyString(), anyString());
+        inOrder.verify(orderTracePublisher).publish(traceCaptor.capture());
+        assertThat(traceCaptor.getValue())
+                .usingRecursiveComparison()
+                .ignoringFields("changedAt")
+                .isEqualTo(new OrderTrace(ORDER_ID, OrderStatus.IN_PREPARATION, OrderStatus.READY, EMPLOYEE_ID, null));
+        assertThat(traceCaptor.getValue().getChangedAt()).isNotNull();
+    }
+
+    @Test
     void shouldThrowNotFoundAndChangeNothingWhenOrderDoesNotExist() {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
 
@@ -122,7 +150,7 @@ class MarkOrderReadyUseCaseTest {
                 .hasMessage("Order 7 does not exist");
 
         verify(orderRepository, never()).updateIfStatus(any(Order.class), any(OrderStatus.class));
-        verifyNoInteractions(userGateway, notificationGateway);
+        verifyNoInteractions(userGateway, notificationGateway, orderTracePublisher);
     }
 
     @Test
@@ -134,7 +162,7 @@ class MarkOrderReadyUseCaseTest {
                 .hasMessage("Order 7 is not assigned to employee 20");
 
         verify(orderRepository, never()).updateIfStatus(any(Order.class), any(OrderStatus.class));
-        verifyNoInteractions(userGateway, notificationGateway);
+        verifyNoInteractions(userGateway, notificationGateway, orderTracePublisher);
     }
 
     @Test
@@ -156,7 +184,7 @@ class MarkOrderReadyUseCaseTest {
                 .hasMessage("Order 7 is not in preparation");
 
         verify(orderRepository, never()).updateIfStatus(any(Order.class), any(OrderStatus.class));
-        verifyNoInteractions(userGateway, notificationGateway);
+        verifyNoInteractions(userGateway, notificationGateway, orderTracePublisher);
     }
 
     @Test
@@ -169,7 +197,7 @@ class MarkOrderReadyUseCaseTest {
                 .hasMessage("Client 10 does not exist");
 
         verify(orderRepository, never()).updateIfStatus(any(Order.class), any(OrderStatus.class));
-        verifyNoInteractions(notificationGateway);
+        verifyNoInteractions(notificationGateway, orderTracePublisher);
     }
 
     @Test
@@ -183,7 +211,7 @@ class MarkOrderReadyUseCaseTest {
                 .isSameAs(failure);
 
         verify(orderRepository, never()).updateIfStatus(any(Order.class), any(OrderStatus.class));
-        verifyNoInteractions(notificationGateway);
+        verifyNoInteractions(notificationGateway, orderTracePublisher);
     }
 
     @Test
@@ -197,7 +225,7 @@ class MarkOrderReadyUseCaseTest {
                 .isInstanceOf(InvalidStatusChangeException.class)
                 .hasMessage("Order 7 is not in preparation");
 
-        verifyNoInteractions(notificationGateway);
+        verifyNoInteractions(notificationGateway, orderTracePublisher);
     }
 
     @Test
@@ -218,5 +246,6 @@ class MarkOrderReadyUseCaseTest {
         assertThat(orderCaptor.getValue())
                 .usingRecursiveComparison()
                 .isEqualTo(storedOrder(OrderStatus.IN_PREPARATION, EMPLOYEE_ID));
+        verifyNoInteractions(orderTracePublisher);
     }
 }
