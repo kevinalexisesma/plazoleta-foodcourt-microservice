@@ -10,6 +10,7 @@ import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
 import com.pragma.plazoleta.foodcourt.model.pagination.PageResult;
 import com.pragma.plazoleta.foodcourt.usecase.assignorder.AssignOrderUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.cancelorder.CancelOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.createorder.CreateOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.deliverorder.DeliverOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.listorders.ListOrdersUseCase;
@@ -39,6 +40,7 @@ public class OrderHandler {
     private final AssignOrderUseCase assignOrderUseCase;
     private final MarkOrderReadyUseCase markOrderReadyUseCase;
     private final DeliverOrderUseCase deliverOrderUseCase;
+    private final CancelOrderUseCase cancelOrderUseCase;
     private final RequestBodyReader requestBodyReader;
 
     public ServerResponse createOrder(ServerRequest request) throws ServletException, IOException {
@@ -90,6 +92,16 @@ public class OrderHandler {
 
         return ServerResponse.ok()
                 .body(OrderRestMapper.toResponse(deliveredOrder));
+    }
+
+    public ServerResponse cancelOrder(ServerRequest request) {
+        Long clientId = AuthenticatedUserReader.readUserId(request);
+        Long orderId = PathVariableReader.readId(
+                request, OrderRouterRest.ORDER_ID_VARIABLE, ApiErrorMessage.INVALID_ORDER_ID);
+        Order cancelledOrder = cancelOrderUseCase.cancelOrder(orderId, clientId);
+
+        return ServerResponse.ok()
+                .body(OrderRestMapper.toResponse(cancelledOrder));
     }
 
     private static OrderStatus readStatus(ServerRequest request) {
