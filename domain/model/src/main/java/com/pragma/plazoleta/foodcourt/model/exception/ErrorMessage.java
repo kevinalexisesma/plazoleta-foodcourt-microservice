@@ -25,6 +25,8 @@ public enum ErrorMessage {
     ORDER_NOT_PENDING("Order %s is not pending"),
     ORDER_NOT_ASSIGNED_TO_EMPLOYEE("Order %s is not assigned to employee %s"),
     ORDER_NOT_IN_PREPARATION("Order %s is not in preparation"),
+    ORDER_NOT_READY("Order %s is not ready"),
+    PIN_MISMATCH("The PIN does not match order %s"),
     CLIENT_NOT_FOUND("Client %s does not exist"),
     USER_SERVICE_UNAVAILABLE("The user service is not available"),
     MESSAGING_SERVICE_UNAVAILABLE("The messaging service is not available");

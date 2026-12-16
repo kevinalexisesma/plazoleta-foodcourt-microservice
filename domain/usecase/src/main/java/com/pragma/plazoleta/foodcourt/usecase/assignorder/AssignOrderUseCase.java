@@ -1,12 +1,12 @@
 package com.pragma.plazoleta.foodcourt.usecase.assignorder;
 
 import com.pragma.plazoleta.foodcourt.model.exception.ErrorMessage;
-import com.pragma.plazoleta.foodcourt.model.exception.ForbiddenOperationException;
 import com.pragma.plazoleta.foodcourt.model.exception.InvalidStatusChangeException;
 import com.pragma.plazoleta.foodcourt.model.order.Order;
 import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
 import com.pragma.plazoleta.foodcourt.model.order.gateways.OrderRepository;
 import com.pragma.plazoleta.foodcourt.model.order.validator.OrderExistenceValidator;
+import com.pragma.plazoleta.foodcourt.model.order.validator.OrderRestaurantValidator;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -16,7 +16,7 @@ public class AssignOrderUseCase {
 
     public Order assignOrder(Long orderId, Long employeeId, Long employeeRestaurantId) {
         Order order = OrderExistenceValidator.validateExists(orderId, orderRepository);
-        validateSameRestaurant(order, employeeRestaurantId);
+        OrderRestaurantValidator.validateSameRestaurant(order, employeeRestaurantId);
         validatePending(order);
 
         Order assignedOrder = order.toBuilder()
@@ -26,13 +26,6 @@ public class AssignOrderUseCase {
 
         return orderRepository.updateIfStatus(assignedOrder, OrderStatus.PENDING)
                 .orElseThrow(() -> orderNotPending(orderId));
-    }
-
-    private static void validateSameRestaurant(Order order, Long employeeRestaurantId) {
-        if (!order.getRestaurantId().equals(employeeRestaurantId)) {
-            throw new ForbiddenOperationException(
-                    ErrorMessage.ORDER_NOT_FROM_RESTAURANT.format(order.getId(), employeeRestaurantId));
-        }
     }
 
     private static void validatePending(Order order) {
