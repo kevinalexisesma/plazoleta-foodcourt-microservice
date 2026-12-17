@@ -6,6 +6,7 @@ import java.time.Instant;
 
 public record OrderTraceMessage(
         Long orderId,
+        Long restaurantId,
         OrderStatus previousStatus,
         OrderStatus newStatus,
         Long employeeId,

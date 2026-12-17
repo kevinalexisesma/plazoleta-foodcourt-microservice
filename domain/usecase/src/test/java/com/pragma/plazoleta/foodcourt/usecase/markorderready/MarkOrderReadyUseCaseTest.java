@@ -48,6 +48,7 @@ class MarkOrderReadyUseCaseTest {
 
     private static final Long ORDER_ID = 7L;
     private static final Long CLIENT_ID = 10L;
+    private static final Long RESTAURANT_ID = 1L;
     private static final Long EMPLOYEE_ID = 20L;
     private static final Long OTHER_EMPLOYEE_ID = 21L;
     private static final String CLIENT_PHONE = "+573005698325";
@@ -81,7 +82,7 @@ class MarkOrderReadyUseCaseTest {
         return Order.builder()
                 .id(ORDER_ID)
                 .clientId(CLIENT_ID)
-                .restaurantId(1L)
+                .restaurantId(RESTAURANT_ID)
                 .employeeId(employeeId)
                 .status(status)
                 .createdAt(CREATED_AT)
@@ -137,7 +138,8 @@ class MarkOrderReadyUseCaseTest {
         assertThat(traceCaptor.getValue())
                 .usingRecursiveComparison()
                 .ignoringFields("changedAt")
-                .isEqualTo(new OrderTrace(ORDER_ID, OrderStatus.IN_PREPARATION, OrderStatus.READY, EMPLOYEE_ID, null));
+                .isEqualTo(new OrderTrace(
+                        ORDER_ID, RESTAURANT_ID, OrderStatus.IN_PREPARATION, OrderStatus.READY, EMPLOYEE_ID, null));
         assertThat(traceCaptor.getValue().getChangedAt()).isNotNull();
     }
 

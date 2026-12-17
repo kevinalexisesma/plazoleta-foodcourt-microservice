@@ -3,6 +3,7 @@ package com.pragma.plazoleta.foodcourt.api.router;
 import com.pragma.plazoleta.foodcourt.api.config.OpenApiConfig;
 import com.pragma.plazoleta.foodcourt.api.dto.CreateOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.DeliverOrderRequest;
+import com.pragma.plazoleta.foodcourt.api.dto.OrderEfficiencyResponse;
 import com.pragma.plazoleta.foodcourt.api.dto.OrderPageResponse;
 import com.pragma.plazoleta.foodcourt.api.dto.OrderResponse;
 import com.pragma.plazoleta.foodcourt.api.dto.OrderTraceResponse;
@@ -36,12 +37,14 @@ public class OrderRouterRest {
 
     public static final String ORDERS_PATH = "/api/v1/orders";
     public static final String STATUS_PARAMETER = "status";
+    public static final String RESTAURANT_ID_PARAMETER = "restaurantId";
     public static final String ORDER_ID_VARIABLE = "id";
     public static final String ORDER_ASSIGN_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/assign";
     public static final String ORDER_READY_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/ready";
     public static final String ORDER_DELIVER_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/deliver";
     public static final String ORDER_CANCEL_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/cancel";
     public static final String ORDER_TRACES_PATH = ORDERS_PATH + "/{" + ORDER_ID_VARIABLE + "}/traces";
+    public static final String ORDER_EFFICIENCY_PATH = ORDERS_PATH + "/efficiency";
 
     private static final String ORDERS_TAG = "Orders";
 
@@ -612,6 +615,84 @@ public class OrderRouterRest {
                                     )
                             }
                     )
+            ),
+            @RouterOperation(
+                    path = ORDER_EFFICIENCY_PATH,
+                    method = RequestMethod.GET,
+                    operation = @Operation(
+                            operationId = "getOrderEfficiency",
+                            summary = "Show how long each delivered order of the owner's restaurant took and rank "
+                                    + "the employees by their average time",
+                            tags = ORDERS_TAG,
+                            security = @SecurityRequirement(name = OpenApiConfig.BEARER_AUTH_SCHEME),
+                            parameters = @Parameter(
+                                    name = RESTAURANT_ID_PARAMETER,
+                                    in = ParameterIn.QUERY,
+                                    required = true,
+                                    description = "Restaurant id",
+                                    schema = @Schema(type = "integer", format = "int64")
+                            ),
+                            responses = {
+                                    @ApiResponse(
+                                            responseCode = "200",
+                                            description = "Delivered orders from the slowest to the fastest and "
+                                                    + "employees from the lowest to the highest average time",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                                    schema = @Schema(implementation = OrderEfficiencyResponse.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "400",
+                                            description = "Missing or non-numeric restaurant id",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "401",
+                                            description = "Missing, invalid or expired access token",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "403",
+                                            description = "The caller is not an owner or the restaurant belongs to "
+                                                    + "another owner",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "404",
+                                            description = "The restaurant does not exist",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "500",
+                                            description = "Unexpected error",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    ),
+                                    @ApiResponse(
+                                            responseCode = "503",
+                                            description = "The traceability service is not available",
+                                            content = @Content(
+                                                    mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                                    schema = @Schema(implementation = ProblemDetail.class)
+                                            )
+                                    )
+                            }
+                    )
             )
     })
     public RouterFunction<ServerResponse> orderRoutes(OrderHandler orderHandler,
@@ -624,6 +705,7 @@ public class OrderRouterRest {
                 .PATCH(ORDER_DELIVER_PATH, orderHandler::deliverOrder)
                 .PATCH(ORDER_CANCEL_PATH, orderHandler::cancelOrder)
                 .GET(ORDER_TRACES_PATH, orderHandler::listOrderTraces)
+                .GET(ORDER_EFFICIENCY_PATH, orderHandler::getOrderEfficiency)
                 .onError(Exception.class, globalErrorHandler::handle)
                 .build();
     }

@@ -37,6 +37,7 @@ class CancelOrderUseCaseTest {
 
     private static final Long ORDER_ID = 7L;
     private static final Long CLIENT_ID = 10L;
+    private static final Long RESTAURANT_ID = 1L;
     private static final Long OTHER_CLIENT_ID = 11L;
     private static final String CANNOT_BE_CANCELLED =
             "Sorry, your order is already in preparation and cannot be cancelled";
@@ -62,7 +63,7 @@ class CancelOrderUseCaseTest {
         return Order.builder()
                 .id(ORDER_ID)
                 .clientId(CLIENT_ID)
-                .restaurantId(1L)
+                .restaurantId(RESTAURANT_ID)
                 .status(status)
                 .createdAt(CREATED_AT)
                 .dishes(List.of(new OrderDish(3L, 2)))
@@ -105,7 +106,8 @@ class CancelOrderUseCaseTest {
         assertThat(traceCaptor.getValue())
                 .usingRecursiveComparison()
                 .ignoringFields("changedAt")
-                .isEqualTo(new OrderTrace(ORDER_ID, OrderStatus.PENDING, OrderStatus.CANCELLED, null, null));
+                .isEqualTo(new OrderTrace(
+                        ORDER_ID, RESTAURANT_ID, OrderStatus.PENDING, OrderStatus.CANCELLED, null, null));
         assertThat(traceCaptor.getValue().getChangedAt()).isNotNull();
     }
 
