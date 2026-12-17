@@ -110,7 +110,8 @@ class DeliverOrderUseCaseTest {
         assertThat(traceCaptor.getValue())
                 .usingRecursiveComparison()
                 .ignoringFields("changedAt")
-                .isEqualTo(new OrderTrace(ORDER_ID, OrderStatus.READY, OrderStatus.DELIVERED, EMPLOYEE_ID, null));
+                .isEqualTo(new OrderTrace(
+                        ORDER_ID, RESTAURANT_ID, OrderStatus.READY, OrderStatus.DELIVERED, EMPLOYEE_ID, null));
         assertThat(traceCaptor.getValue().getChangedAt()).isNotNull();
     }
 

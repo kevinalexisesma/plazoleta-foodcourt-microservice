@@ -3,11 +3,13 @@ package com.pragma.plazoleta.foodcourt.api.handler;
 import com.pragma.plazoleta.foodcourt.api.dto.CreateOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.dto.DeliverOrderRequest;
 import com.pragma.plazoleta.foodcourt.api.error.ApiErrorMessage;
+import com.pragma.plazoleta.foodcourt.api.mapper.OrderEfficiencyRestMapper;
 import com.pragma.plazoleta.foodcourt.api.mapper.OrderRestMapper;
 import com.pragma.plazoleta.foodcourt.api.mapper.OrderTraceRestMapper;
 import com.pragma.plazoleta.foodcourt.api.router.OrderRouterRest;
 import com.pragma.plazoleta.foodcourt.model.order.Order;
 import com.pragma.plazoleta.foodcourt.model.order.OrderStatus;
+import com.pragma.plazoleta.foodcourt.model.orderefficiency.OrderEfficiency;
 import com.pragma.plazoleta.foodcourt.model.ordertrace.OrderTrace;
 import com.pragma.plazoleta.foodcourt.model.pagination.PageQuery;
 import com.pragma.plazoleta.foodcourt.model.pagination.PageResult;
@@ -15,6 +17,7 @@ import com.pragma.plazoleta.foodcourt.usecase.assignorder.AssignOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.cancelorder.CancelOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.createorder.CreateOrderUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.deliverorder.DeliverOrderUseCase;
+import com.pragma.plazoleta.foodcourt.usecase.getorderefficiency.GetOrderEfficiencyUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.listordertraces.ListOrderTracesUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.listorders.ListOrdersUseCase;
 import com.pragma.plazoleta.foodcourt.usecase.markorderready.MarkOrderReadyUseCase;
@@ -46,6 +49,7 @@ public class OrderHandler {
     private final DeliverOrderUseCase deliverOrderUseCase;
     private final CancelOrderUseCase cancelOrderUseCase;
     private final ListOrderTracesUseCase listOrderTracesUseCase;
+    private final GetOrderEfficiencyUseCase getOrderEfficiencyUseCase;
     private final RequestBodyReader requestBodyReader;
 
     public ServerResponse createOrder(ServerRequest request) throws ServletException, IOException {
@@ -119,6 +123,16 @@ public class OrderHandler {
 
         return ServerResponse.ok()
                 .body(OrderTraceRestMapper.toResponse(orderTraces));
+    }
+
+    public ServerResponse getOrderEfficiency(ServerRequest request) {
+        Long ownerId = AuthenticatedUserReader.readUserId(request);
+        Long restaurantId = QueryParamReader.readId(
+                request, OrderRouterRest.RESTAURANT_ID_PARAMETER, ApiErrorMessage.INVALID_RESTAURANT_ID);
+        OrderEfficiency orderEfficiency = getOrderEfficiencyUseCase.getOrderEfficiency(restaurantId, ownerId);
+
+        return ServerResponse.ok()
+                .body(OrderEfficiencyRestMapper.toResponse(orderEfficiency));
     }
 
     private static OrderStatus readStatus(ServerRequest request) {

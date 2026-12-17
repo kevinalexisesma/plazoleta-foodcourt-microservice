@@ -102,7 +102,7 @@ class AssignOrderUseCaseTest {
                 .usingRecursiveComparison()
                 .ignoringFields("changedAt")
                 .isEqualTo(new OrderTrace(
-                        ORDER_ID, OrderStatus.PENDING, OrderStatus.IN_PREPARATION, EMPLOYEE_ID, null));
+                        ORDER_ID, RESTAURANT_ID, OrderStatus.PENDING, OrderStatus.IN_PREPARATION, EMPLOYEE_ID, null));
         assertThat(traceCaptor.getValue().getChangedAt()).isNotNull();
     }
 

@@ -17,6 +17,7 @@ import java.time.temporal.ChronoUnit;
 public class OrderTrace {
 
     private Long orderId;
+    private Long restaurantId;
     private OrderStatus previousStatus;
     private OrderStatus newStatus;
     private Long employeeId;
@@ -25,6 +26,7 @@ public class OrderTrace {
     public static OrderTrace forCreation(Order createdOrder) {
         return OrderTrace.builder()
                 .orderId(createdOrder.getId())
+                .restaurantId(createdOrder.getRestaurantId())
                 .newStatus(createdOrder.getStatus())
                 .changedAt(createdOrder.getCreatedAt())
                 .build();
@@ -33,6 +35,7 @@ public class OrderTrace {
     public static OrderTrace forChange(Order previousOrder, Order changedOrder, Long employeeId) {
         return OrderTrace.builder()
                 .orderId(changedOrder.getId())
+                .restaurantId(changedOrder.getRestaurantId())
                 .previousStatus(previousOrder.getStatus())
                 .newStatus(changedOrder.getStatus())
                 .employeeId(employeeId)

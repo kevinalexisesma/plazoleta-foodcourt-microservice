@@ -153,7 +153,7 @@ class CreateOrderUseCaseTest {
         verify(orderTracePublisher).publish(traceCaptor.capture());
         assertThat(traceCaptor.getValue())
                 .usingRecursiveComparison()
-                .isEqualTo(new OrderTrace(10L, null, OrderStatus.PENDING, null, CREATED_AT));
+                .isEqualTo(new OrderTrace(10L, RESTAURANT_ID, null, OrderStatus.PENDING, null, CREATED_AT));
     }
 
     @Test

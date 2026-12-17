@@ -10,6 +10,7 @@ public final class OrderTraceMessageMapper {
     public static OrderTraceMessage toMessage(OrderTrace orderTrace) {
         return new OrderTraceMessage(
                 orderTrace.getOrderId(),
+                orderTrace.getRestaurantId(),
                 orderTrace.getPreviousStatus(),
                 orderTrace.getNewStatus(),
                 orderTrace.getEmployeeId(),

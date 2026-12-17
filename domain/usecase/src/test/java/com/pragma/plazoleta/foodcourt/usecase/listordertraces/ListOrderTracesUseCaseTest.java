@@ -53,8 +53,8 @@ class ListOrderTracesUseCaseTest {
     void shouldReturnTheTracesOfTheClientOrder() {
         givenOrderOfTheClient();
         List<OrderTrace> traces = List.of(
-                new OrderTrace(ORDER_ID, null, OrderStatus.PENDING, null, Instant.parse("2026-12-16T10:00:00Z")),
-                new OrderTrace(ORDER_ID, OrderStatus.PENDING, OrderStatus.IN_PREPARATION, 20L,
+                new OrderTrace(ORDER_ID, 1L, null, OrderStatus.PENDING, null, Instant.parse("2026-12-16T10:00:00Z")),
+                new OrderTrace(ORDER_ID, 1L, OrderStatus.PENDING, OrderStatus.IN_PREPARATION, 20L,
                         Instant.parse("2026-12-16T10:05:00Z")));
         when(orderTraceGateway.findByOrderId(ORDER_ID)).thenReturn(traces);
 
